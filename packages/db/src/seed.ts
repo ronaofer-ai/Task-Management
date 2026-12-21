@@ -1,9 +1,9 @@
 /**
- * Seed: the organization and the first system admin (Milestone 1).
+ * Seed: the organization with the Israeli holidays, and the first system admin.
  * Values come from environment variables; defaults for local use are in .env.example.
  * Running it again updates the admin instead of duplicating it.
  */
-import { meetsPasswordRules } from '@taskflow/domain';
+import { israeliHolidays, meetsPasswordRules } from '@taskflow/domain';
 import { createPrismaClient } from './client.js';
 import { hashPassword } from './password-hash.js';
 
@@ -25,6 +25,13 @@ async function main(): Promise<void> {
   }
 
   const org = (await prisma.org.findFirst({ where: { name: orgName } })) ?? (await prisma.org.create({ data: { name: orgName } }));
+  // Only when the calendar is empty, so holidays the admin removed do not come back.
+  if ((await prisma.holiday.count({ where: { orgId: org.id } })) === 0) {
+    const year = new Date().getFullYear();
+    await prisma.holiday.createMany({
+      data: [...israeliHolidays(year), ...israeliHolidays(year + 1)].map((h) => ({ ...h, date: new Date(h.date), orgId: org.id })),
+    });
+  }
   const user = await prisma.user.upsert({
     where: { email },
     update: { name, title, systemRole: 'admin', status: 'active', failedSignIns: 0, lockedUntil: null },

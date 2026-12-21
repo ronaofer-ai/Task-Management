@@ -7,10 +7,11 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { AUTH_BASE_PATH, createAuth } from './auth/auth.js';
 import type { AppConfig } from './config.js';
+import { createMailer, type Mailer } from './mail/mailer.js';
 import { createPrismaClient } from './prisma.js';
 
 /** Builds the API. Better Auth is mounted before Nest's body parser, as it reads the raw body. */
-export async function createApp(config: AppConfig) {
+export async function createApp(config: AppConfig, mailer: Mailer = createMailer(config)) {
   const prisma = createPrismaClient(config.DATABASE_URL);
   const auth = createAuth(prisma, config);
   const server = express();
@@ -22,7 +23,7 @@ export async function createApp(config: AppConfig) {
   });
   server.all(`${AUTH_BASE_PATH}/*splat`, toNodeHandler(auth));
 
-  const app = await NestFactory.create(AppModule.register({ config, prisma, auth }), new ExpressAdapter(server), {
+  const app = await NestFactory.create(AppModule.register({ config, prisma, auth, mailer }), new ExpressAdapter(server), {
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));

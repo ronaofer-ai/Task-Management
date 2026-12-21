@@ -22,8 +22,16 @@ export class MeService {
       systemRole: user.systemRole,
       locale: user.locale,
       org: { id: user.org.id, name: user.org.name },
-      allowedActions: this.policy.allowedActions(user, { type: 'profile', userId: user.id }),
+      allowedActions: [
+        ...this.policy.allowedActions(user, { type: 'profile', userId: user.id }),
+        ...this.policy.allowedActions(user, { type: 'org' }),
+      ],
     });
+  }
+
+  async byEmail(email: string): Promise<Me> {
+    const { id } = await this.prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } });
+    return this.toMe(id);
   }
 
   async update(actor: User, input: UpdateMeInput): Promise<Me> {

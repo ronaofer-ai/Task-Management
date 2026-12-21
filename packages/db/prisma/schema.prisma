@@ -1,5 +1,6 @@
 // TASKFLOW database schema (architecture §6). Milestone 1: organization, users and the
-// tables Better Auth needs (sessions, accounts, verifications).
+// tables Better Auth needs (sessions, accounts, verifications). Milestone 2: invitations, teams,
+// organization settings, holidays and the change log.
 // Rules: UUID ids, org_id on every domain table, soft delete with deleted_at,
 // backward-compatible migrations (expand → migrate → contract).
 
@@ -32,36 +33,54 @@ enum UserStatus {
   disabled
 }
 
+enum TeamRole {
+  lead
+  member
+}
+
 model Org {
-  id        String    @id @default(uuid()) @db.Uuid
-  name      String
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  users     User[]
+  id            String         @id @default(uuid()) @db.Uuid
+  name          String
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  deletedAt     DateTime?      @map("deleted_at")
+  /// 0 = Sunday … 6 = Saturday
+  workDays      Int[]          @default([0, 1, 2, 3, 4]) @map("work_days")
+  workStart     String         @default("08:00") @map("work_start")
+  workEnd       String         @default("18:00") @map("work_end")
+  timezone      String         @default("Asia/Jerusalem")
+  users         User[]
+  teams         Team[]
+  holidays      Holiday[]
+  invitations   Invitation[]
+  historyEvents HistoryEvent[]
 
   @@map("orgs")
 }
 
 model User {
-  id            String     @id @default(uuid()) @db.Uuid
-  orgId         String     @map("org_id") @db.Uuid
-  org           Org        @relation(fields: [orgId], references: [id])
-  email         String     @unique
-  emailVerified Boolean    @default(false) @map("email_verified")
+  id            String         @id @default(uuid()) @db.Uuid
+  orgId         String         @map("org_id") @db.Uuid
+  org           Org            @relation(fields: [orgId], references: [id])
+  email         String         @unique
+  emailVerified Boolean        @default(false) @map("email_verified")
   name          String
   image         String?
   title         String?
-  systemRole    SystemRole @default(user) @map("system_role")
-  locale        Locale     @default(he)
-  status        UserStatus @default(invited)
-  failedSignIns Int        @default(0) @map("failed_sign_ins")
-  lockedUntil   DateTime?  @map("locked_until")
-  createdAt     DateTime   @default(now()) @map("created_at")
-  updatedAt     DateTime   @updatedAt @map("updated_at")
-  deletedAt     DateTime?  @map("deleted_at")
+  systemRole    SystemRole     @default(user) @map("system_role")
+  locale        Locale         @default(he)
+  status        UserStatus     @default(invited)
+  failedSignIns Int            @default(0) @map("failed_sign_ins")
+  lockedUntil   DateTime?      @map("locked_until")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  deletedAt     DateTime?      @map("deleted_at")
   sessions      Session[]
   accounts      Account[]
+  teams         TeamMember[]
+  invitations   Invitation[]   @relation("InvitedUser")
+  sentInvites   Invitation[]   @relation("Inviter")
+  historyEvents HistoryEvent[]
 
   @@index([orgId])
   @@map("users")
@@ -112,4 +131,86 @@ model Verification {
 
   @@index([identifier])
   @@map("verifications")
+}
+
+/// One-time link, valid for 7 days (ORG-2). Only the SHA-256 of the token is stored.
+model Invitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  orgId       String    @map("org_id") @db.Uuid
+  org         Org       @relation(fields: [orgId], references: [id])
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation("InvitedUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedById String    @map("invited_by_id") @db.Uuid
+  invitedBy   User      @relation("Inviter", fields: [invitedById], references: [id])
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at")
+  acceptedAt  DateTime? @map("accepted_at")
+  /// Set when a newer link replaced this one
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("invitations")
+}
+
+model Team {
+  id        String       @id @default(uuid()) @db.Uuid
+  orgId     String       @map("org_id") @db.Uuid
+  org       Org          @relation(fields: [orgId], references: [id])
+  name      String
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  deletedAt DateTime?    @map("deleted_at")
+  members   TeamMember[]
+
+  @@index([orgId])
+  @@map("teams")
+}
+
+/// At most one lead per team (ORG-3, CHG-2): partial unique index
+/// "team_members_one_lead_per_team", created in the milestone_2 migration.
+model TeamMember {
+  teamId    String   @map("team_id") @db.Uuid
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orgId     String   @map("org_id") @db.Uuid
+  role      TeamRole @default(member)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}
+
+model Holiday {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  org       Org      @relation(fields: [orgId], references: [id])
+  date      DateTime @db.Date
+  nameHe    String   @map("name_he")
+  nameEn    String   @map("name_en")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([orgId, date])
+  @@map("holidays")
+}
+
+/// Change log. Append only: never updated or deleted (architecture §6).
+model HistoryEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  orgId      String   @map("org_id") @db.Uuid
+  org        Org      @relation(fields: [orgId], references: [id])
+  actorId    String   @map("actor_id") @db.Uuid
+  actor      User     @relation(fields: [actorId], references: [id])
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  type       String
+  before     Json?
+  after      Json?
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId, createdAt])
+  @@map("history_events")
 }

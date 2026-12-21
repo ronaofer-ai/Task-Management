@@ -2,8 +2,7 @@ import { Controller, Delete, HttpCode, Inject, Post, Req, Res } from '@nestjs/co
 import type { Request, Response } from 'express';
 import { ERROR_CODES, signInSchema } from '@taskflow/contracts';
 import { afterFailedSignIn, afterSuccessfulSignIn, isLocked, lockMinutesLeft, lockSecondsLeft, type LockoutState } from '@taskflow/domain';
-import { randomUUID } from 'node:crypto';
-import { hashPassword, verifyPassword } from '@taskflow/db';
+import { verifyPassword } from '@taskflow/db';
 import { ApiException } from '../common/api-exception.js';
 import { validate } from '../common/validate.js';
 import { PRISMA, type PrismaClient } from '../prisma.js';
@@ -12,13 +11,18 @@ import { toFetchHeaders } from './headers.js';
 import { RateLimiter } from './rate-limiter.js';
 import { MeService } from '../me/me.service.js';
 
-// Hash of a random string, verified when the email is unknown so the response time
-// does not reveal whether an account exists.
-let dummyHash: Promise<string> | undefined;
-const getDummyHash = () => (dummyHash ??= hashPassword(randomUUID()));
-
 function invalidCredentials(): ApiException {
   return new ApiException(401, ERROR_CODES.invalidCredentials, 'Incorrect email or password', 'auth.errors.INVALID_CREDENTIALS');
+}
+/** A specific message for an unknown email, as in the prototype: RONA's decision, 21.12.2026. */
+function accountNotFound(): ApiException {
+  return new ApiException(401, ERROR_CODES.accountNotFound, 'No account with this email', 'auth.errors.ACCOUNT_NOT_FOUND');
+}
+function accountDisabled(): ApiException {
+  return new ApiException(403, ERROR_CODES.accountDisabled, 'Account disabled', 'auth.errors.ACCOUNT_DISABLED');
+}
+function invitationPending(): ApiException {
+  return new ApiException(403, ERROR_CODES.invitationPending, 'Invitation not accepted', 'auth.errors.INVITATION_PENDING');
 }
 function locked(state: LockoutState, now: Date): ApiException {
   return new ApiException(423, ERROR_CODES.accountLocked, 'Account temporarily locked', 'auth.errors.ACCOUNT_LOCKED', {
@@ -54,10 +58,9 @@ export class SessionController {
       include: { accounts: { where: { providerId: 'credential' } } },
     });
     const hash = user?.accounts[0]?.password;
-    if (!user || !hash) {
-      await verifyPassword(await getDummyHash(), password);
-      throw invalidCredentials();
-    }
+    if (!user) throw accountNotFound();
+    // No password yet: the invitation was never accepted.
+    if (!hash) throw user.status === 'disabled' ? accountDisabled() : invitationPending();
     const state = { failedSignIns: user.failedSignIns, lockedUntil: user.lockedUntil };
     if (isLocked(state, now)) throw locked(state, now);
 
@@ -67,12 +70,8 @@ export class SessionController {
       if (isLocked(next, now)) throw locked(next, now);
       throw invalidCredentials();
     }
-    if (user.status === 'disabled') {
-      throw new ApiException(403, ERROR_CODES.accountDisabled, 'Account disabled', 'auth.errors.ACCOUNT_DISABLED');
-    }
-    if (user.status === 'invited') {
-      throw new ApiException(403, ERROR_CODES.invitationPending, 'Invitation not accepted', 'auth.errors.INVITATION_PENDING');
-    }
+    if (user.status === 'disabled') throw accountDisabled();
+    if (user.status === 'invited') throw invitationPending();
 
     const result = await this.auth.api.signInEmail({
       body: { email, password, rememberMe: true },
