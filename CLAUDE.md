@@ -44,9 +44,9 @@ TASKFLOW היא אפליקציית Web ארגונית לניהול משימות 
 
 **עודכן:** 21.12.2026
 
-- **הושלם:** מסמכי הפרויקט בריפו (`milestones.md`, `TASKFLOW-Project.zip`), קובץ `CLAUDE.md` וקובץ `PROGRESS.md`. אין עדיין קוד.
-- **בפיתוח:** אין.
-- **הצעד הבא:** Milestone 1 – שלד המערכת: כניסה במייל וסיסמה ובחירת שפה. מתחילים רק אחרי אישור של RONA.
+- **הושלם:** Milestone 1 בבנייה מקומית, בענף `milestone-1`: מבנה ה-Monorepo, Docker Compose, כניסה במייל וסיסמה עם נעילה אחרי 5 ניסיונות, שלד האפליקציה, בחירת שפה שנשמרת למשתמש, "העבודה שלי" ריק, פרופיל (שם ושפה), seed של מנהל מערכת, CI ב-GitHub Actions. בדיקות: 26 יחידה, 11 אינטגרציה, 7 E2E עם axe, כולן עוברות.
+- **בפיתוח:** סביבת staging ב-AWS (ממתינה לחשבון AWS), ולכן גם הפריסה האוטומטית במיזוג ל-main.
+- **הצעד הבא:** בדיקה ואישור של RONA ל-Milestone 1, כולל ההחלטות הפתוחות שב-`PROGRESS.md`. לא מתחילים את Milestone 2 לפני אישור מפורש.
 
 סדר העבודה לפי `milestones.md`: 1–10 הם ה-MVP, 11–13 שלב 2, 14–16 שלב 3.
 
@@ -69,7 +69,7 @@ TASKFLOW היא אפליקציית Web ארגונית לניהול משימות 
 - **ניטור:** Sentry, OpenTelemetry, לוגים מובנים ב-pino.
 - **ריפו:** Monorepo עם pnpm workspaces + Turborepo.
 
-## מבנה הריפו המתוכנן
+## מבנה הריפו
 
 ```
 apps/
@@ -86,7 +86,26 @@ infra/        # Docker, Terraform (AWS)
 .github/workflows
 ```
 
-סביבה מקומית: Docker Compose עם Postgres, Redis, MinIO ו-Mailpit. פקודות build, בדיקה והרצה יתווספו לקובץ הזה כשיוקמו ב-Milestone 1.
+סביבה מקומית: Docker Compose עם Postgres, Redis, MinIO ו-Mailpit.
+
+## פקודות
+
+| מה | פקודה |
+|---|---|
+| התקנת תלויות | `pnpm install` |
+| הגדרות מקומיות (פעם אחת) | להעתיק את `.env.example` ל-`.env` |
+| הרמת שירותים מקומיים | `pnpm infra:up` (ו-`pnpm infra:down` לעצירה) |
+| בנייה | `pnpm build` |
+| מיגרציות ו-seed | `pnpm --filter @taskflow/db migrate:deploy` ואז `pnpm db:seed` |
+| הרצת ה-API (פורט 3000) | `pnpm --filter @taskflow/api dev` |
+| הרצת הממשק (פורט 5173, מעביר את `/api` ל-3000) | `pnpm --filter @taskflow/web dev` |
+| lint / typecheck / בדיקות יחידה | `pnpm lint`, `pnpm typecheck`, `pnpm test` |
+| בדיקות אינטגרציה (צריך Docker) | `pnpm test:integration` |
+| E2E עם axe (צריך Postgres מקומי עם seed) | `pnpm test:e2e` |
+
+פרטי הכניסה של מנהל המערכת המקומי נמצאים ב-`.env.example`. מקומית ה-E2E רץ על Microsoft Edge המותקן (בלי הורדת דפדפן), וב-CI על Chromium של Playwright.
+
+הערות טכניות: TypeScript נעול על 6.0 כי typescript-eslint עוד לא תומך ב-7. ה-client של Prisma נוצר ל-`packages/db/src/generated` (לא בגיט). הכניסה עוברת דרך `POST /api/v1/session` (שאוכף נעילה וסטטוס משתמש); הנתיב הישיר של Better Auth לכניסה חסום.
 
 ## כללי ארכיטקטורה
 

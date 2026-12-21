@@ -56,6 +56,7 @@ export const he = {
     kpiOpen: 'משימות פתוחות שלי',
     kpiOverdue: 'באיחור',
     kpiPending: 'ממתינות לאישורי',
+    kpiAttention: 'דורשות תשומת לב',
     pendingTitle: 'ממתין לאישורי',
     pendingEmpty: 'אין בקשות שממתינות לך',
     pendingEmptySub: 'בקשות דחייה, בדיקות וסגירות יופיעו כאן',

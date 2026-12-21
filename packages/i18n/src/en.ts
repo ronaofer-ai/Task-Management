@@ -58,6 +58,7 @@ export const en: Messages = {
     kpiOpen: 'My open tasks',
     kpiOverdue: 'Overdue',
     kpiPending: 'Pending my approval',
+    kpiAttention: 'Need attention',
     pendingTitle: 'Pending my approval',
     pendingEmpty: 'Nothing is waiting for you',
     pendingEmptySub: 'Extension requests, reviews and closures appear here',

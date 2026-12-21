@@ -1,0 +1,15 @@
+/*
+ * App-level glue only. Every visual rule comes from tokens.css + bundle.css (+ contrast fixes).
+ */
+
+/* Radix positions its own wrapper; the design-system popover box should flow inside it. */
+[data-radix-popper-content-wrapper] > .pop { position: static; }
+
+/* The topbar has no search in Milestone 1, so the right-hand controls are pushed by a spacer. */
+.topbar > .spacer { flex: 1; }
+
+/* Section headings are h2 for a correct heading order; same look as the prototype h3. */
+.card-h h2 { margin: 0; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+
+/* Multi-line heading on the sign-in side panel. */
+.auth-side h2 { white-space: pre-line; }

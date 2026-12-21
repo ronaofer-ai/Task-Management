@@ -1,0 +1,56 @@
+import { useEffect } from 'react';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { applyLocale } from '../lib/i18n';
+import { useMe } from '../lib/session';
+import { AppShell } from '../layout/AppShell';
+import { LoginPage } from '../pages/LoginPage';
+import { MyWorkPage } from '../pages/MyWorkPage';
+import { ProfilePage } from '../pages/ProfilePage';
+
+function Loading() {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="sr">
+      {t('common.loading')}
+    </div>
+  );
+}
+
+/** Signed-in area. The user's saved language applies to the whole interface (ORG-5). */
+function RequireSession() {
+  const me = useMe();
+  const location = useLocation();
+  useEffect(() => {
+    if (me.data) applyLocale(me.data.locale);
+  }, [me.data]);
+  if (me.isPending) return <Loading />;
+  if (!me.data) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return (
+    <AppShell me={me.data}>
+      <Outlet />
+    </AppShell>
+  );
+}
+
+function GuestOnly() {
+  const me = useMe();
+  if (me.isPending) return <Loading />;
+  if (me.data) return <Navigate to="/" replace />;
+  return <Outlet />;
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+      </Route>
+      <Route element={<RequireSession />}>
+        <Route index element={<MyWorkPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
