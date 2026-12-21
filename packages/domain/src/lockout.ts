@@ -20,6 +20,12 @@ export function lockMinutesLeft(state: LockoutState, now: Date): number {
   return Math.ceil((state.lockedUntil!.getTime() - now.getTime()) / 60000);
 }
 
+/** Seconds left on the lock, rounded up; 0 when not locked. Drives the countdown on the sign-in screen (CHG-1). */
+export function lockSecondsLeft(state: LockoutState, now: Date): number {
+  if (!isLocked(state, now)) return 0;
+  return Math.ceil((state.lockedUntil!.getTime() - now.getTime()) / 1000);
+}
+
 /** State after a failed attempt. An expired lock starts a fresh count. */
 export function afterFailedSignIn(state: LockoutState, now: Date): LockoutState {
   const expired = state.lockedUntil !== null && state.lockedUntil.getTime() <= now.getTime();

@@ -24,6 +24,7 @@ export const he = {
     signingIn: 'מתחבר…',
     welcome: 'ברוך/ה הבא/ה, {{name}}',
     signedOut: 'להתראות, {{name}}',
+    lockedCountdown: 'החשבון ננעל זמנית אחרי 5 ניסיונות כושלים. אפשר לנסות שוב בעוד {{time}}.',
     errors: {
       invalidEmail: 'יש להזין כתובת מייל תקינה',
       passwordRequired: 'יש להזין סיסמה',

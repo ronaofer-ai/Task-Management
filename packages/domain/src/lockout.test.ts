@@ -6,6 +6,7 @@ import {
   afterSuccessfulSignIn,
   isLocked,
   lockMinutesLeft,
+  lockSecondsLeft,
   type LockoutState,
 } from './lockout.js';
 
@@ -43,5 +44,12 @@ describe('sign-in lockout', () => {
   });
   it('reports no minutes left when not locked', () => {
     expect(lockMinutesLeft(fresh, now)).toBe(0);
+  });
+  it('reports the seconds left for the countdown, rounded up', () => {
+    const s = failTimes(MAX_FAILED_SIGN_INS);
+    expect(lockSecondsLeft(s, now)).toBe(15 * 60);
+    expect(lockSecondsLeft(s, new Date(now.getTime() + 60_500))).toBe(14 * 60);
+    expect(lockSecondsLeft(s, new Date(now.getTime() + LOCK_DURATION_MS))).toBe(0);
+    expect(lockSecondsLeft(fresh, now)).toBe(0);
   });
 });

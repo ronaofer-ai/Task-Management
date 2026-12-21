@@ -26,6 +26,7 @@ export const en: Messages = {
     signingIn: 'Signing in…',
     welcome: 'Welcome back, {{name}}',
     signedOut: 'Signed out. See you soon, {{name}}',
+    lockedCountdown: 'This account is temporarily locked after 5 failed attempts. Try again in {{time}}.',
     errors: {
       invalidEmail: 'Enter a valid email address',
       passwordRequired: 'Enter your password',

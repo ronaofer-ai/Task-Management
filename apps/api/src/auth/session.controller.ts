@@ -1,7 +1,7 @@
 import { Controller, Delete, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ERROR_CODES, signInSchema } from '@taskflow/contracts';
-import { afterFailedSignIn, afterSuccessfulSignIn, isLocked, lockMinutesLeft } from '@taskflow/domain';
+import { afterFailedSignIn, afterSuccessfulSignIn, isLocked, lockMinutesLeft, lockSecondsLeft, type LockoutState } from '@taskflow/domain';
 import { randomUUID } from 'node:crypto';
 import { hashPassword, verifyPassword } from '@taskflow/db';
 import { ApiException } from '../common/api-exception.js';
@@ -20,8 +20,11 @@ const getDummyHash = () => (dummyHash ??= hashPassword(randomUUID()));
 function invalidCredentials(): ApiException {
   return new ApiException(401, ERROR_CODES.invalidCredentials, 'Incorrect email or password', 'auth.errors.INVALID_CREDENTIALS');
 }
-function locked(minutes: number): ApiException {
-  return new ApiException(423, ERROR_CODES.accountLocked, 'Account temporarily locked', 'auth.errors.ACCOUNT_LOCKED', { minutes });
+function locked(state: LockoutState, now: Date): ApiException {
+  return new ApiException(423, ERROR_CODES.accountLocked, 'Account temporarily locked', 'auth.errors.ACCOUNT_LOCKED', {
+    minutes: lockMinutesLeft(state, now),
+    secondsLeft: lockSecondsLeft(state, now),
+  });
 }
 
 /**
@@ -56,12 +59,12 @@ export class SessionController {
       throw invalidCredentials();
     }
     const state = { failedSignIns: user.failedSignIns, lockedUntil: user.lockedUntil };
-    if (isLocked(state, now)) throw locked(lockMinutesLeft(state, now));
+    if (isLocked(state, now)) throw locked(state, now);
 
     if (!(await verifyPassword(hash, password))) {
       const next = afterFailedSignIn(state, now);
       await this.prisma.user.update({ where: { id: user.id }, data: next });
-      if (isLocked(next, now)) throw locked(lockMinutesLeft(next, now));
+      if (isLocked(next, now)) throw locked(next, now);
       throw invalidCredentials();
     }
     if (user.status === 'disabled') {

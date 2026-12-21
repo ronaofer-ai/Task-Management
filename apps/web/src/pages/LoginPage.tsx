@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocation, useNavigate } from 'react-router';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { signInSchema, type SignInInput } from '@taskflow/contracts';
 import { Icon, LogoMark } from '@taskflow/ui';
 import { ApiError } from '../lib/api';
+import { formatCountdown } from '../lib/countdown';
 import { applyLocale, storedLocale } from '../lib/i18n';
 import { useSignIn } from '../lib/session';
 import { useToast } from '../lib/toast';
@@ -18,6 +19,39 @@ const MOCK_COLUMNS = [
   ['var(--ok)', 'var(--ok)', 'var(--ok)'],
 ];
 
+/**
+ * Lock message with a countdown until the lock is released (CHG-1 in prd.md).
+ * Screen readers get the message once, in whole minutes: only the aria-hidden copy ticks.
+ * At zero it calls onDone, which removes the message so the user can try again.
+ */
+function LockCountdown({ until, onDone }: { until: number; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [now, setNow] = useState(() => Date.now());
+  const [minutes] = useState(() => Math.max(1, Math.ceil((until - Date.now()) / 60000)));
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const current = Date.now();
+      if (current >= until) {
+        window.clearInterval(id);
+        onDone();
+      } else {
+        setNow(current);
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [until, onDone]);
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  return (
+    <span className="err" id="lpass-err" role="alert">
+      <Icon name="alert" size="xs" />
+      <span className="sr">{t('auth.errors.ACCOUNT_LOCKED', { minutes })}</span>
+      <span aria-hidden="true" data-testid="lock-countdown">
+        {t('auth.lockedCountdown', { time: formatCountdown(left) })}
+      </span>
+    </span>
+  );
+}
+
 /** Screen 1 – sign in. Milestone 1: email and password only. */
 export function LoginPage() {
   const { t, i18n } = useTranslation();
@@ -27,6 +61,7 @@ export function LoginPage() {
   const signIn = useSignIn();
   const [show, setShow] = useState(false);
   const [locale, setLocale] = useState(storedLocale);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
   const { register, handleSubmit, formState } = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
@@ -45,6 +80,18 @@ export function LoginPage() {
         navigate(from && from !== '/login' ? from : '/', { replace: true });
         toast(i18n.t('auth.welcome', { name: me.name, lng: me.locale }));
       },
+      onError: (e) => {
+        if (e instanceof ApiError && e.code === 'ACCOUNT_LOCKED') {
+          const details = e.body.details ?? {};
+          const seconds =
+            typeof details.secondsLeft === 'number'
+              ? details.secondsLeft
+              : (typeof details.minutes === 'number' ? details.minutes : 15) * 60;
+          setLockedUntil(Date.now() + seconds * 1000);
+        } else {
+          setLockedUntil(null);
+        }
+      },
     }),
   );
 
@@ -57,7 +104,13 @@ export function LoginPage() {
     return t('common.genericError');
   })();
   const emailError = formState.errors.email ? t('auth.errors.invalidEmail') : null;
-  const passError = formState.errors.password ? t('auth.errors.passwordRequired') : serverError;
+  const locked = lockedUntil !== null && !formState.errors.password;
+  const passError = formState.errors.password ? t('auth.errors.passwordRequired') : locked ? null : serverError;
+  const resetSignIn = signIn.reset;
+  const endLock = useCallback(() => {
+    setLockedUntil(null);
+    resetSignIn();
+  }, [resetSignIn]);
 
   return (
     <div className="auth">
@@ -133,20 +186,22 @@ export function LoginPage() {
               <div className="pw">
                 <input
                   id="lpass"
-                  className={`inp ${passError ? 'bad' : ''}`}
+                  className={`inp ${passError || locked ? 'bad' : ''}`}
                   type={show ? 'text' : 'password'}
                   dir="ltr"
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  aria-invalid={!!passError}
-                  aria-describedby={passError ? 'lpass-err' : undefined}
+                  aria-invalid={!!passError || locked}
+                  aria-describedby={passError || locked ? 'lpass-err' : undefined}
                   {...register('password')}
                 />
                 <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? t('auth.hidePassword') : t('auth.showPassword')} aria-pressed={show}>
                   <Icon name={show ? 'eyeoff' : 'eye'} size="s" />
                 </button>
               </div>
-              {passError ? (
+              {locked && lockedUntil !== null ? (
+                <LockCountdown key={lockedUntil} until={lockedUntil} onDone={endLock} />
+              ) : passError ? (
                 <span className="err" id="lpass-err" role="alert">
                   <Icon name="alert" size="xs" />
                   {passError}

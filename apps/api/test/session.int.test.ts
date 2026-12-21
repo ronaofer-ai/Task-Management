@@ -107,7 +107,10 @@ describe('session and profile API', () => {
   it('locks the account for 15 minutes after 5 wrong passwords, even for the right one', async () => {
     for (let i = 0; i < 4; i++) await signIn('locked@acme.test', 'Wrong-pass-1').expect(401);
     const fifth = await signIn('locked@acme.test', 'Wrong-pass-1').expect(423);
-    expect(fifth.body).toMatchObject({ code: 'ACCOUNT_LOCKED', details: { minutes: 15 } });
+    expect(fifth.body).toMatchObject({ code: 'ACCOUNT_LOCKED', details: { minutes: 15, secondsLeft: 900 } });
+    const locked = await signIn('locked@acme.test').expect(423);
+    expect(locked.body.details.secondsLeft).toBeGreaterThan(890);
+    expect(locked.body.details.secondsLeft).toBeLessThanOrEqual(900);
     await signIn('locked@acme.test').expect(423);
     await prisma.user.update({ where: { email: 'locked@acme.test' }, data: { lockedUntil: new Date(Date.now() - 1000) } });
     await signIn('locked@acme.test').expect(200);
