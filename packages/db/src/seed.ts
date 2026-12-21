@@ -1,0 +1,47 @@
+/**
+ * Seed: the organization and the first system admin (Milestone 1).
+ * Values come from environment variables; defaults for local use are in .env.example.
+ * Running it again updates the admin instead of duplicating it.
+ */
+import { meetsPasswordRules } from '@taskflow/domain';
+import { createPrismaClient } from './client.js';
+import { hashPassword } from './password-hash.js';
+
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing environment variable ${name}`);
+  return v;
+}
+
+async function main(): Promise<void> {
+  const prisma = createPrismaClient(required('DATABASE_URL'));
+  const orgName = process.env.SEED_ORG_NAME ?? 'Acme Technologies';
+  const email = required('SEED_ADMIN_EMAIL').trim().toLowerCase();
+  const password = required('SEED_ADMIN_PASSWORD');
+  const name = process.env.SEED_ADMIN_NAME ?? 'אבי שרון';
+  const title = process.env.SEED_ADMIN_TITLE ?? 'מנהל מערכת';
+  if (!meetsPasswordRules(password)) {
+    throw new Error('SEED_ADMIN_PASSWORD must be at least 10 characters and mix letters and digits');
+  }
+
+  const org = (await prisma.org.findFirst({ where: { name: orgName } })) ?? (await prisma.org.create({ data: { name: orgName } }));
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: { name, title, systemRole: 'admin', status: 'active', failedSignIns: 0, lockedUntil: null },
+    create: { orgId: org.id, email, name, title, systemRole: 'admin', status: 'active', emailVerified: true, locale: 'he' },
+  });
+  const passwordHash = await hashPassword(password);
+  const existing = await prisma.account.findFirst({ where: { userId: user.id, providerId: 'credential' } });
+  if (existing) {
+    await prisma.account.update({ where: { id: existing.id }, data: { password: passwordHash } });
+  } else {
+    await prisma.account.create({ data: { userId: user.id, accountId: user.id, providerId: 'credential', password: passwordHash } });
+  }
+  console.log(`Seeded org "${org.name}" and admin ${email}`);
+  await prisma.$disconnect();
+}
+
+main().catch((err: unknown) => {
+  console.error(err);
+  process.exit(1);
+});

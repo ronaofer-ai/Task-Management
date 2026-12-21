@@ -1,0 +1,91 @@
+import { Controller, Delete, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { ERROR_CODES, signInSchema } from '@taskflow/contracts';
+import { afterFailedSignIn, afterSuccessfulSignIn, isLocked, lockMinutesLeft } from '@taskflow/domain';
+import { randomUUID } from 'node:crypto';
+import { hashPassword, verifyPassword } from '@taskflow/db';
+import { ApiException } from '../common/api-exception.js';
+import { validate } from '../common/validate.js';
+import { PRISMA, type PrismaClient } from '../prisma.js';
+import { AUTH, type Auth } from './auth.js';
+import { toFetchHeaders } from './headers.js';
+import { RateLimiter } from './rate-limiter.js';
+import { MeService } from '../me/me.service.js';
+
+// Hash of a random string, verified when the email is unknown so the response time
+// does not reveal whether an account exists.
+let dummyHash: Promise<string> | undefined;
+const getDummyHash = () => (dummyHash ??= hashPassword(randomUUID()));
+
+function invalidCredentials(): ApiException {
+  return new ApiException(401, ERROR_CODES.invalidCredentials, 'Incorrect email or password', 'auth.errors.INVALID_CREDENTIALS');
+}
+function locked(minutes: number): ApiException {
+  return new ApiException(423, ERROR_CODES.accountLocked, 'Account temporarily locked', 'auth.errors.ACCOUNT_LOCKED', { minutes });
+}
+
+/**
+ * Sign-in and sign-out. Sign-in wraps Better Auth so the API can enforce the
+ * temporary lock after 5 failed attempts and the user status (active / invited / disabled).
+ */
+@Controller('session')
+export class SessionController {
+  private readonly limiter = new RateLimiter(20, 60_000);
+
+  constructor(
+    @Inject(AUTH) private readonly auth: Auth,
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
+    private readonly me: MeService,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  async signIn(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    if (!this.limiter.take(req.ip ?? 'unknown')) {
+      throw new ApiException(429, 'RATE_LIMITED', 'Too many requests', 'errors.rateLimited');
+    }
+    const { email, password } = validate(signInSchema, req.body);
+    const now = new Date();
+    const user = await this.prisma.user.findFirst({
+      where: { email, deletedAt: null },
+      include: { accounts: { where: { providerId: 'credential' } } },
+    });
+    const hash = user?.accounts[0]?.password;
+    if (!user || !hash) {
+      await verifyPassword(await getDummyHash(), password);
+      throw invalidCredentials();
+    }
+    const state = { failedSignIns: user.failedSignIns, lockedUntil: user.lockedUntil };
+    if (isLocked(state, now)) throw locked(lockMinutesLeft(state, now));
+
+    if (!(await verifyPassword(hash, password))) {
+      const next = afterFailedSignIn(state, now);
+      await this.prisma.user.update({ where: { id: user.id }, data: next });
+      if (isLocked(next, now)) throw locked(lockMinutesLeft(next, now));
+      throw invalidCredentials();
+    }
+    if (user.status === 'disabled') {
+      throw new ApiException(403, ERROR_CODES.accountDisabled, 'Account disabled', 'auth.errors.ACCOUNT_DISABLED');
+    }
+    if (user.status === 'invited') {
+      throw new ApiException(403, ERROR_CODES.invitationPending, 'Invitation not accepted', 'auth.errors.INVITATION_PENDING');
+    }
+
+    const result = await this.auth.api.signInEmail({
+      body: { email, password, rememberMe: true },
+      headers: toFetchHeaders(req),
+      asResponse: true,
+    });
+    if (!result.ok) throw invalidCredentials();
+    for (const cookie of result.headers.getSetCookie()) res.append('Set-Cookie', cookie);
+    await this.prisma.user.update({ where: { id: user.id }, data: afterSuccessfulSignIn() });
+    return this.me.toMe(user.id);
+  }
+
+  @Delete()
+  @HttpCode(204)
+  async signOut(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    const result = await this.auth.api.signOut({ headers: toFetchHeaders(req), asResponse: true });
+    for (const cookie of result.headers.getSetCookie()) res.append('Set-Cookie', cookie);
+  }
+}
