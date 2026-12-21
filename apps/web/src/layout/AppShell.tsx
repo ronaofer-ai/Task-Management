@@ -49,7 +49,13 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
         >
           <Icon name={mobileNav ? 'x' : 'menu'} />
         </button>
-        <NavLink to="/" className="logo" aria-label={`TASKFLOW – ${t('shell.myWork')}`}>
+        <NavLink
+          to="/"
+          className="logo"
+          aria-label={`TASKFLOW – ${t('shell.myWork')}`}
+          title={t('shell.myWork')}
+          onClick={() => document.getElementById('main')?.scrollTo({ top: 0 })}
+        >
           <LogoMark />
           <span>TASKFLOW</span>
         </NavLink>
