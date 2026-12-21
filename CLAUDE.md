@@ -29,12 +29,14 @@ TASKFLOW היא אפליקציית Web ארגונית לניהול משימות 
 |---|---|
 | אבני דרך (סדר העבודה, DoD לכל Milestone) | `milestones.md` |
 | מסמך דרישות | `TASKFLOW-Project.zip` ← `01-Requirements/Requirements - task system.pdf` |
-| PRD (מזהי דרישות ORG, PRJ, TSK, RACI, PRM, BRD, EXT, MYW, NTF, RSK, ESC, EML, GST, WA, MGR, GNT, IMP) | `02-PRD/PRD - task system.pdf` |
+| PRD (מזהי דרישות ORG, PRJ, TSK, RACI, PRM, BRD, EXT, MYW, NTF, RSK, ESC, EML, GST, WA, MGR, GNT, IMP) | `prd.md` בשורש הריפו |
 | אב טיפוס | `03-Prototype/TASKFLOW_PROTOTYPE.html` |
 | מערכת עיצוב (טוקנים, רכיבים, כללי ניסוח) | `04-Design-System/` (`source/README.md`, `tokens.css`, `components/bundle.css`) |
 | ארכיטקטורה | `05-Architecture/architecture.md` |
 
-המסמכים נמצאים בתוך `TASKFLOW-Project.zip`. כדי לקרוא אותם, מחלצים את הקובץ לתיקייה זמנית מחוץ לריפו.
+שאר המסמכים נמצאים בתוך `TASKFLOW-Project.zip`. כדי לקרוא אותם, מחלצים את הקובץ לתיקייה זמנית מחוץ לריפו.
+
+**ה-PRD הפעיל הוא `prd.md`.** הוא הומר מ-`02-PRD/PRD - task system.pdf` שבתוך ה-ZIP (21.12.2026) ומחליף אותו; ה-PDF נשאר רק כמקור היסטורי. כל שינוי באפיון שמאושר על ידי RONA נעשה ישירות ב-`prd.md`: מעדכנים את הסעיף הרלוונטי ומוסיפים שורה ב"יומן שינויים באפיון" שבסוף הקובץ (מזהה CHG-n, תאריך, סעיפים, השינוי, מי אישרה). משנים את `prd.md` רק אחרי אישור מפורש של RONA.
 
 **סדר עדיפויות כשמסמכים סותרים:** בשאלות של היקף ושלב, ה-PRD קובע. פערים ידועים בין ה-PRD לארכיטקטורה מפורטים בסוף `milestones.md` ("פערים בין המסמכים"). Claude לא מכריע בהם בעצמו: מציג אותם בסוף ה-Milestone הרלוונטי ומחכה להחלטה.
 
