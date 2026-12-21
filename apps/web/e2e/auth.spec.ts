@@ -24,6 +24,13 @@ test('wrong password shows a clear error', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('המייל או הסיסמה שגויים');
 });
 
+test('an email that was not invited gets a clear message', async ({ page }) => {
+  await signIn(page, 'nobody@acme.co.il', 'Some-password-1');
+  await expect(page.getByRole('alert')).toHaveText('לא נמצא חשבון עם המייל הזה');
+  await expect(page.locator('#lemail')).toHaveAttribute('aria-invalid', 'true');
+  await expectNoA11yViolations(page);
+});
+
 test('admin signs in, sees the shell in Hebrew, the choice of English is kept for the next sign-in', async ({ page }) => {
   await signIn(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(בוקר טוב|צהריים טובים|ערב טוב), /);

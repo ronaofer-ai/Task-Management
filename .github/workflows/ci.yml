@@ -58,6 +58,9 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U taskflow" --health-interval 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ['1025:1025', '8025:8025']
     env:
       CI: 'true'
       NODE_ENV: development
@@ -66,6 +69,7 @@ jobs:
       BETTER_AUTH_URL: http://localhost:5173
       WEB_ORIGIN: http://localhost:5173
       PWNED_CHECK: 'false'
+      SMTP_URL: smtp://localhost:1025
       SEED_ADMIN_EMAIL: avi@acme.co.il
       SEED_ADMIN_PASSWORD: Taskflow-Admin-2026
     steps:
