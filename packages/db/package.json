@@ -18,7 +18,7 @@
     "lint": "eslint src",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
-    "seed": "node dist/seed.js"
+    "seed": "node --env-file-if-exists=../../.env dist/seed.js"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
