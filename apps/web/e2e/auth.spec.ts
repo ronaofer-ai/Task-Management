@@ -25,7 +25,7 @@ test('wrong password shows a clear error', async ({ page }) => {
 
 test('admin signs in, sees the shell in Hebrew, the choice of English is kept for the next sign-in', async ({ page }) => {
   await signIn(page);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('אבי');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(בוקר טוב|צהריים טובים|ערב טוב), /);
   await expectDir(page, 'rtl', 'he');
   await expect(page.getByRole('region', { name: 'ממתין לאישורי' })).toContainText('אין בקשות שממתינות לך');
   await expectNoA11yViolations(page);
