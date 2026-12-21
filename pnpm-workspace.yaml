@@ -5,3 +5,7 @@ packages:
 allowBuilds:
   "@prisma/engines": true
   prisma: true
+  # Optional native deps of testcontainers (ssh2); not needed, so their builds stay off.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
