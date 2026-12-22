@@ -9,6 +9,18 @@
 
 ---
 
+## 22.12.2026 – Milestone 2 אושר על ידי RONA
+
+**הושלם:**
+- RONA בדקה את Milestone 2 במחשב שלה ואישרה אותו.
+- תיקוני ה-CI מהענף `milestone-1` מוזגו לענף `milestone-2`, והענף עולה ל-GitHub עם Pull Request ל-main (באישור RONA).
+
+**בפיתוח:** staging ב-AWS (ממתין לחשבון AWS).
+
+**הצעד הבא:** מיזוג ה-Pull Request של `milestone-2` באישור RONA. Milestone 3 מתחיל רק אחרי אישור מפורש להתחיל.
+
+---
+
 ## 22.12.2026 – Milestone 2: ניהול ארגון (ממתין לבדיקה ולאישור של RONA)
 
 **הושלם (בענף `milestone-2`, מקומי):**

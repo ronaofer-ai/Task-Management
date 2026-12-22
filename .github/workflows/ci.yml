@@ -80,7 +80,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run build --filter=@taskflow/api... --filter=@taskflow/db
+      # The web dev server imports the built workspace packages (i18n, contracts, domain).
+      - run: pnpm turbo run build --filter=@taskflow/api... --filter=@taskflow/db --filter='@taskflow/web^...'
       - run: pnpm --filter @taskflow/db migrate:deploy
       - run: pnpm --filter @taskflow/db seed
       - run: pnpm --filter @taskflow/web exec playwright install --with-deps chromium
