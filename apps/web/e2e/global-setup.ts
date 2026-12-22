@@ -5,9 +5,10 @@ export const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? 'Taskflow-Admin
 export const LOCK_EMAIL = 'lock-test@acme.co.il';
 /** An active user without the admin role. */
 export const MEMBER_EMAIL = 'e2e-member@acme.co.il';
-/** Every user and team the tests create starts with these, so they can be found and removed. */
+/** Every user, team and project the tests create starts with these, so they can be found and removed. */
 export const E2E_USER_PREFIX = 'e2e-';
 export const E2E_TEAM_PREFIX = 'E2E ';
+export const E2E_PROJECT_PREFIX = 'E2E ';
 
 type Db = ReturnType<typeof createPrismaClient>;
 
@@ -19,9 +20,11 @@ export function testDb(): Db {
 export async function removeTestData(prisma: Db): Promise<void> {
   const users = await prisma.user.findMany({ where: { email: { startsWith: E2E_USER_PREFIX } }, select: { id: true } });
   const teams = await prisma.team.findMany({ where: { name: { startsWith: E2E_TEAM_PREFIX } }, select: { id: true } });
+  const projects = await prisma.project.findMany({ where: { name: { startsWith: E2E_PROJECT_PREFIX } }, select: { id: true } });
   const userIds = users.map((u) => u.id);
-  const ids = [...userIds, ...teams.map((t) => t.id)];
+  const ids = [...userIds, ...teams.map((t) => t.id), ...projects.map((p) => p.id)];
   await prisma.historyEvent.deleteMany({ where: { OR: [{ actorId: { in: userIds } }, { entityId: { in: ids } }] } });
+  await prisma.project.deleteMany({ where: { id: { in: ids } } });
   await prisma.team.deleteMany({ where: { id: { in: ids } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
 }

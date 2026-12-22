@@ -12,12 +12,21 @@ export type HistoryType =
   | 'team.member_added'
   | 'team.member_removed'
   | 'team.lead_changed'
-  | 'org.settings_changed';
+  | 'org.settings_changed'
+  | 'project.created'
+  | 'project.settings_changed'
+  | 'project.archived'
+  | 'project.restored'
+  | 'project.member_added'
+  | 'project.member_role_changed'
+  | 'project.member_removed'
+  | 'project.milestone_added'
+  | 'project.milestone_deleted';
 
 interface Entry {
   orgId: string;
   actorId: string;
-  entityType: 'user' | 'team' | 'org';
+  entityType: 'user' | 'team' | 'org' | 'project';
   entityId: string;
   type: HistoryType;
   before?: Prisma.InputJsonValue;

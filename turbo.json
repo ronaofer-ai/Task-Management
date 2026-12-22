@@ -3,6 +3,7 @@
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": { "dependsOn": ["^build"] },
+    "@taskflow/db#typecheck": { "dependsOn": ["^build", "build"] },
     "lint": {},
     "test": { "dependsOn": ["^build"] },
     "test:integration": { "dependsOn": ["^build"], "cache": false },

@@ -26,6 +26,8 @@ export const ERROR_CODES = {
   emailTaken: 'EMAIL_TAKEN',
   mailFailed: 'MAIL_FAILED',
   notTeamMember: 'NOT_TEAM_MEMBER',
+  projectKeyTaken: 'PROJECT_KEY_TAKEN',
+  lastManager: 'LAST_MANAGER',
   conflict: 'CONFLICT',
   notFound: 'NOT_FOUND',
   internal: 'INTERNAL',

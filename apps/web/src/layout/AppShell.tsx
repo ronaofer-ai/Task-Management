@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation, useMatch } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import * as Popover from '@radix-ui/react-popover';
 import type { Me } from '@taskflow/contracts';
 import { EmptyState, Icon, LogoMark, type IconName } from '@taskflow/ui';
+import { useProjects } from '../lib/projects';
 import { LangToggle } from './LangToggle';
+import { ProjectPicker } from './ProjectPicker';
 import { UserMenu } from './UserMenu';
 import { useChangeLocale } from './useChangeLocale';
 
@@ -36,6 +38,9 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
     });
   };
 
+  const projectId = useMatch('/projects/:projectId/*')?.params.projectId;
+  const projects = useProjects().data?.projects;
+  const project = projects?.find((p) => p.id === projectId);
   const canUsers = me.allowedActions.includes('org.manageUsers');
   const canSettings = me.allowedActions.includes('org.manageSettings');
   const navItem = (to: string, icon: IconName, label: string) => (
@@ -79,23 +84,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
             <Icon name="home" size="s" />
             <span className="tl-txt">{t('shell.myWork')}</span>
           </NavLink>
-          <Popover.Root>
-            <Popover.Trigger className="psel" aria-haspopup="dialog">
-              <span className="pd" style={{ background: 'var(--st-todo)' }} />
-              <span className="t">{t('shell.selectProject')}</span>
-              <Icon name="chev" size="xs" />
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content className="pop" sideOffset={6} align="start" aria-label={t('shell.switchProject')}>
-                <div className="ptitle2">{t('shell.switchProject')}</div>
-                <div className="pl">
-                  <div className="muted sm" style={{ padding: 10 }}>
-                    {t('shell.noProjects')}
-                  </div>
-                </div>
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+          <ProjectPicker projects={projects ?? []} current={project} />
         </nav>
         <span className="spacer" />
         <LangToggle value={me.locale} onChange={changeLocale} variant="top" />
@@ -122,6 +111,16 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
       <div className="body">
         <aside id="sidebar" className={`sidebar ${isCollapsed ? 'collapsed' : ''}`} aria-label={t('shell.mainNav')}>
           {navItem('/', 'home', t('shell.myWork'))}
+          {navItem('/projects', 'folder', t('projects.title'))}
+          {project ? (
+            <>
+              <div className="sh">{project.name}</div>
+              {navItem(`/projects/${project.id}`, 'board', t('projects.board'))}
+              {project.allowedActions.includes('project.viewSettings')
+                ? navItem(`/projects/${project.id}/settings`, 'sliders', t('projects.settings'))
+                : null}
+            </>
+          ) : null}
           {canUsers || canSettings ? <div className="sh">{t('shell.administration')}</div> : null}
           {canUsers ? navItem('/admin', 'users', t('shell.usersTeams')) : null}
           {canSettings ? navItem('/admin/organization', 'building', t('shell.orgSettings')) : null}

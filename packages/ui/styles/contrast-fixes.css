@@ -37,3 +37,10 @@
 /* Grey "disabled" badge was 3.4:1, and the second line of a selected popover option 4.45:1 → text-2. */
 .badge.rk-none,
 .po.sel small { color: var(--text-2); }
+
+/* Small labels on project cards and in the project header: faint is 2.6:1 → muted. */
+.pmeta small,
+.bh-stats .st small { color: var(--muted); }
+
+/* Red chip: crit on crit-50 is under 4.5:1 → crit-ink. */
+.chip.crit { color: var(--crit-ink); }

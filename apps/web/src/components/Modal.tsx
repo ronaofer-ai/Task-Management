@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@taskflow/ui';
 
 /** Small window (prototype `mWrap`). Radix keeps focus inside and closes on Escape. */
-export function Modal({ icon, title, sub, children, footer, onClose }: {
+export function Modal({ icon, title, sub, children, footer, onClose, wide }: {
   icon: IconName;
   title: string;
   sub?: string;
   children?: ReactNode;
   footer: ReactNode;
   onClose: () => void;
+  wide?: boolean;
 }) {
   const { t } = useTranslation();
   // Opened from state, without a Dialog.Trigger, so the element to return focus to is kept here.
@@ -21,7 +22,7 @@ export function Modal({ icon, title, sub, children, footer, onClose }: {
         <div className="modal">
           <Dialog.Overlay className="back" />
           <Dialog.Content
-            className="mbox"
+            className={`mbox ${wide ? 'w' : ''}`}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
               if (opener instanceof HTMLElement) opener.focus();

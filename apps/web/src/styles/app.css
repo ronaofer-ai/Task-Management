@@ -25,3 +25,19 @@ a.btn:hover { text-decoration: none; }
 
 /* The tab strip scrolls sideways and clips an outer focus ring: draw it inside. */
 .tab:focus-visible { outline-offset: -2px; }
+
+/* Project card title is an h2 for a correct heading order (same look as the prototype h3).
+   Its link covers the whole card, so the card opens on click and from the keyboard. */
+.pcard { position: relative; }
+.pcard h2 { margin: 0; font-size: 15.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.pcard h2 a { color: inherit; flex: 1; min-width: 0; }
+.pcard h2 a:hover { text-decoration: none; }
+.pcard h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
+.pcard h2 a:focus-visible { outline: none; }
+.pcard h2 a:focus-visible::after { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+/* Project tabs and picker rows are links styled as buttons. */
+a.tab:hover, a.po:hover { text-decoration: none; }
+
+/* Adding a project member on a narrow screen: the controls wrap under the title. */
+.card-h.wrap { flex-wrap: wrap; }
