@@ -17,6 +17,9 @@ export function useMe() {
       }
     },
     staleTime: 60_000,
+    // A user who was disabled leaves the interface without waiting for their next action (ORG-4).
+    refetchInterval: (query) => (query.state.data ? 30_000 : false),
+    refetchOnWindowFocus: 'always',
     retry: false,
   });
 }

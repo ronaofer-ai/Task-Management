@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import * as Popover from '@radix-ui/react-popover';
 import type { Me } from '@taskflow/contracts';
-import { EmptyState, Icon, LogoMark } from '@taskflow/ui';
+import { EmptyState, Icon, LogoMark, type IconName } from '@taskflow/ui';
 import { LangToggle } from './LangToggle';
 import { UserMenu } from './UserMenu';
 import { useChangeLocale } from './useChangeLocale';
@@ -35,6 +35,21 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
       return !c;
     });
   };
+
+  const canUsers = me.allowedActions.includes('org.manageUsers');
+  const canSettings = me.allowedActions.includes('org.manageSettings');
+  const navItem = (to: string, icon: IconName, label: string) => (
+    <NavLink
+      to={to}
+      end
+      className={({ isActive }) => `snav ${isActive ? 'on' : ''}`}
+      title={isCollapsed ? label : undefined}
+      aria-label={isCollapsed ? label : undefined}
+    >
+      <Icon name={icon} />
+      <span className="lbl">{label}</span>
+    </NavLink>
+  );
 
   return (
     <div className={`app ${mobileNav ? 'mnav' : ''}`}>
@@ -106,16 +121,10 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
       </header>
       <div className="body">
         <aside id="sidebar" className={`sidebar ${isCollapsed ? 'collapsed' : ''}`} aria-label={t('shell.mainNav')}>
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => `snav ${isActive ? 'on' : ''}`}
-            title={isCollapsed ? t('shell.myWork') : undefined}
-            aria-label={isCollapsed ? t('shell.myWork') : undefined}
-          >
-            <Icon name="home" />
-            <span className="lbl">{t('shell.myWork')}</span>
-          </NavLink>
+          {navItem('/', 'home', t('shell.myWork'))}
+          {canUsers || canSettings ? <div className="sh">{t('shell.administration')}</div> : null}
+          {canUsers ? navItem('/admin', 'users', t('shell.usersTeams')) : null}
+          {canSettings ? navItem('/admin/organization', 'building', t('shell.orgSettings')) : null}
           <div className="sfoot">
             <button
               type="button"

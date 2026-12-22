@@ -62,10 +62,10 @@ describe('session and profile API', () => {
     expect(res.body.code).toBe('VALIDATION_FAILED');
   });
 
-  it('gives the same answer for an unknown email and a wrong password', async () => {
+  it('says clearly that an email was not invited, and that a password is wrong', async () => {
     const a = await signIn('nobody@acme.test').expect(401);
     const b = await signIn('admin@acme.test', 'Wrong-pass-1').expect(401);
-    expect(a.body.code).toBe('INVALID_CREDENTIALS');
+    expect(a.body).toMatchObject({ code: 'ACCOUNT_NOT_FOUND', messageKey: 'auth.errors.ACCOUNT_NOT_FOUND' });
     expect(b.body.code).toBe('INVALID_CREDENTIALS');
     await prisma.user.update({ where: { email: 'admin@acme.test' }, data: { failedSignIns: 0 } });
   });
@@ -81,7 +81,7 @@ describe('session and profile API', () => {
       systemRole: 'admin',
       locale: 'he',
       org: { name: 'Acme Technologies' },
-      allowedActions: ['profile.updateName', 'profile.updateLocale'],
+      allowedActions: ['profile.updateName', 'profile.updateLocale', 'org.manageUsers', 'org.manageTeams', 'org.manageSettings'],
     });
   });
 

@@ -23,9 +23,19 @@ export const ICON_PATHS = {
   zap: 'M13 3 4 14h7l-1 7 9-11h-7z',
   checkc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6',
   xc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6M15 9l-6 6',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  plus: 'M12 5v14M5 12h14',
+  back: 'M19 12H5M11 6l-6 6 6 6',
+  lock: 'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
+  cal: 'M4 6h16v14H4zM4 10h16M9 3.5v4M15 3.5v4',
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  send: 'M21 3 10 14M21 3l-7 18-4-7-7-4z',
+  building: 'M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M3 21h18',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
 
 /** Directional icons flip in RTL with `.flip`. */
-export const DIRECTIONAL_ICONS: ReadonlySet<IconName> = new Set<IconName>(['logout']);
+export const DIRECTIONAL_ICONS: ReadonlySet<IconName> = new Set<IconName>(['logout', 'back', 'send']);

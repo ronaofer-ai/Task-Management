@@ -4,8 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { applyLocale } from '../lib/i18n';
 import { useMe } from '../lib/session';
 import { AppShell } from '../layout/AppShell';
+import { AdminPage } from '../pages/admin/AdminPage';
+import { InvitePage } from '../pages/InvitePage';
 import { LoginPage } from '../pages/LoginPage';
 import { MyWorkPage } from '../pages/MyWorkPage';
+import { OrgSettingsPage } from '../pages/OrgSettingsPage';
 import { ProfilePage } from '../pages/ProfilePage';
 
 function Loading() {
@@ -46,9 +49,12 @@ export function AppRoutes() {
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<LoginPage />} />
       </Route>
+      <Route path="/invite" element={<InvitePage />} />
       <Route element={<RequireSession />}>
         <Route index element={<MyWorkPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/organization" element={<OrgSettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

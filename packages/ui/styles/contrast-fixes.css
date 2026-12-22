@@ -24,3 +24,16 @@
 
 /* Phase tag inside a KPI label inherited the KPI's muted colour on indigo-50 (4.36:1). Keep the tag's own colour. */
 .kpi span.phase { color: var(--indigo); font-size: 10.5px; }
+
+/* Dimmed rows (disabled users, past holidays): 60% opacity drops text below 4.5:1. Muted text instead. */
+.tbl tr.dim td { opacity: 1; color: var(--muted); }
+
+/* Met password requirement: ok is 3.6:1 on white → ok-ink. */
+.reqs li.ok { color: var(--ok-ink); }
+
+/* Green badge: ok-ink on the 10% green tint is 4.45:1. A lighter tint of the same green gives 4.7:1. */
+.badge.rk-green { background: color-mix(in srgb, var(--ok) 6%, var(--surface)); }
+
+/* Grey "disabled" badge was 3.4:1, and the second line of a selected popover option 4.45:1 → text-2. */
+.badge.rk-none,
+.po.sel small { color: var(--text-2); }

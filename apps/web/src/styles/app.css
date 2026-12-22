@@ -16,3 +16,12 @@
 
 /* Multi-line heading on the sign-in side panel. */
 .auth-side h2 { white-space: pre-line; }
+
+/* Dialog titles are h2 for a correct heading order; same look as the prototype h3. */
+.mh h2 { margin: 0; font-size: 17px; font-weight: 600; }
+
+/* Links styled as buttons keep the button look on hover. */
+a.btn:hover { text-decoration: none; }
+
+/* The tab strip scrolls sideways and clips an outer focus ring: draw it inside. */
+.tab:focus-visible { outline-offset: -2px; }
