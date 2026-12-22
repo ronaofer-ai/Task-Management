@@ -1,0 +1,26 @@
+/*
+ * Contrast fixes required before development (design system README, "נגישות ופערי ניגודיות";
+ * architecture §4.2). Loaded after bundle.css. Only existing tokens are used.
+ */
+
+/* faint on surface is 2.6:1. Task IDs and overline headings move to muted (4.5:1+). */
+.key,
+.sh,
+.pop .ptitle2,
+.auth-main > .faint { color: var(--muted); }
+
+/* Orange risk label: 3.8:1 → warn-ink. */
+.rl.rk-orange { color: var(--warn-ink); }
+
+/* Success button: white on ok is 3.6:1 → background ok-ink. */
+.btn.success { background: var(--ok-ink); border-color: var(--ok-ink); }
+
+/* Field border was 1.3:1. Form controls need at least 3:1: st-todo (3.6:1 on white). */
+.inp,
+.otp input { border-color: var(--st-todo); }
+.inp:hover:not(:disabled) { border-color: var(--muted); }
+.inp:focus { border-color: var(--blue); }
+.inp.bad { border-color: var(--crit); }
+
+/* Phase tag inside a KPI label inherited the KPI's muted colour on indigo-50 (4.36:1). Keep the tag's own colour. */
+.kpi span.phase { color: var(--indigo); font-size: 10.5px; }

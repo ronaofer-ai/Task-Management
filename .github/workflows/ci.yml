@@ -1,0 +1,89 @@
+name: CI
+
+# Every PR and every push to main: lint, typecheck, unit tests, build,
+# API integration tests (Testcontainers) and E2E with axe (Playwright).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '26'
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  integration:
+    name: API integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@taskflow/api...
+      - run: pnpm --filter @taskflow/api test:integration
+
+  e2e:
+    name: E2E and accessibility
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: taskflow
+          POSTGRES_PASSWORD: taskflow
+          POSTGRES_DB: taskflow
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U taskflow" --health-interval 5s --health-retries 10
+    env:
+      CI: 'true'
+      NODE_ENV: development
+      DATABASE_URL: postgresql://taskflow:taskflow@localhost:5432/taskflow
+      BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789
+      BETTER_AUTH_URL: http://localhost:5173
+      WEB_ORIGIN: http://localhost:5173
+      PWNED_CHECK: 'false'
+      SEED_ADMIN_EMAIL: avi@acme.co.il
+      SEED_ADMIN_PASSWORD: Taskflow-Admin-2026
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The web dev server imports the built workspace packages (i18n, contracts, domain).
+      - run: pnpm turbo run build --filter=@taskflow/api... --filter=@taskflow/db --filter='@taskflow/web^...'
+      - run: pnpm --filter @taskflow/db migrate:deploy
+      - run: pnpm --filter @taskflow/db seed
+      - run: pnpm --filter @taskflow/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @taskflow/web test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report

@@ -19,18 +19,24 @@ TASKFLOW היא אפליקציית Web ארגונית לניהול משימות 
 
 **לא מתקינים שום תוכנה חדשה בלי לשאול קודם ולקבל אישור מפורש מ-RONA.** הכלל חל על כל התקנה: תוכנות וכלים במחשב, חבילות ותלויות בפרויקט (למשל pnpm, npm), תוספים, ושירותים חיצוניים. לפני ההתקנה מציגים מה רוצים להתקין ולמה, ומחכים לאישור.
 
+## שאלה היא לא בקשה לביצוע
+
+**כש-RONA שואלת שאלה (למשל "האם אפשר...?"), עונים על השאלה בלבד ולא מבצעים כלום.** גם כשהתשובה היא "כן, אפשר", לא משנים קוד, מסמכים או הגדרות. מציגים מה היה נדרש כדי לבצע (כולל עדכון מסמכים כמו ה-PRD, אם צריך), ומחכים לאישור מפורש של RONA לבצע.
+
 ## מסמכי המקור
 
 | מסמך | מיקום |
 |---|---|
 | אבני דרך (סדר העבודה, DoD לכל Milestone) | `milestones.md` |
 | מסמך דרישות | `TASKFLOW-Project.zip` ← `01-Requirements/Requirements - task system.pdf` |
-| PRD (מזהי דרישות ORG, PRJ, TSK, RACI, PRM, BRD, EXT, MYW, NTF, RSK, ESC, EML, GST, WA, MGR, GNT, IMP) | `02-PRD/PRD - task system.pdf` |
+| PRD (מזהי דרישות ORG, PRJ, TSK, RACI, PRM, BRD, EXT, MYW, NTF, RSK, ESC, EML, GST, WA, MGR, GNT, IMP) | `prd.md` בשורש הריפו |
 | אב טיפוס | `03-Prototype/TASKFLOW_PROTOTYPE.html` |
 | מערכת עיצוב (טוקנים, רכיבים, כללי ניסוח) | `04-Design-System/` (`source/README.md`, `tokens.css`, `components/bundle.css`) |
 | ארכיטקטורה | `05-Architecture/architecture.md` |
 
-המסמכים נמצאים בתוך `TASKFLOW-Project.zip`. כדי לקרוא אותם, מחלצים את הקובץ לתיקייה זמנית מחוץ לריפו.
+שאר המסמכים נמצאים בתוך `TASKFLOW-Project.zip`. כדי לקרוא אותם, מחלצים את הקובץ לתיקייה זמנית מחוץ לריפו.
+
+**ה-PRD הפעיל הוא `prd.md`.** הוא הומר מ-`02-PRD/PRD - task system.pdf` שבתוך ה-ZIP (21.12.2026) ומחליף אותו; ה-PDF נשאר רק כמקור היסטורי. כל שינוי באפיון שמאושר על ידי RONA נעשה ישירות ב-`prd.md`: מעדכנים את הסעיף הרלוונטי ומוסיפים שורה ב"יומן שינויים באפיון" שבסוף הקובץ (מזהה CHG-n, תאריך, סעיפים, השינוי, מי אישרה). משנים את `prd.md` רק אחרי אישור מפורש של RONA.
 
 **סדר עדיפויות כשמסמכים סותרים:** בשאלות של היקף ושלב, ה-PRD קובע. פערים ידועים בין ה-PRD לארכיטקטורה מפורטים בסוף `milestones.md` ("פערים בין המסמכים"). Claude לא מכריע בהם בעצמו: מציג אותם בסוף ה-Milestone הרלוונטי ומחכה להחלטה.
 
@@ -44,9 +50,11 @@ TASKFLOW היא אפליקציית Web ארגונית לניהול משימות 
 
 **עודכן:** 21.12.2026
 
-- **הושלם:** מסמכי הפרויקט בריפו (`milestones.md`, `TASKFLOW-Project.zip`), קובץ `CLAUDE.md` וקובץ `PROGRESS.md`. אין עדיין קוד.
-- **בפיתוח:** אין.
-- **הצעד הבא:** Milestone 1 – שלד המערכת: כניסה במייל וסיסמה ובחירת שפה. מתחילים רק אחרי אישור של RONA.
+- **הושלם:** Milestone 1 בבנייה מקומית, בענף `milestone-1`: מבנה ה-Monorepo, Docker Compose, כניסה במייל וסיסמה עם נעילה אחרי 5 ניסיונות, שלד האפליקציה, בחירת שפה שנשמרת למשתמש, "העבודה שלי" ריק, פרופיל (שם ושפה), seed של מנהל מערכת, CI ב-GitHub Actions. טיימר שסופר לאחור בהודעת הנעילה (CHG-1). בדיקות: 29 יחידה, 11 אינטגרציה, 8 E2E עם axe, כולן עוברות.
+- **בפיתוח:** סביבת staging ב-AWS (ממתינה לחשבון AWS), ולכן גם הפריסה האוטומטית במיזוג ל-main.
+- **אפיון:** ה-PRD הפעיל הוא `prd.md`. CHG-1 (טיימר בהודעת הנעילה) מומש. CHG-2 (ראש צוות, יועץ, הרשאות צפייה, תיעוד כל עריכה) עודכן ב-`prd.md` וב-`milestones.md` וימומש ב-Milestones 2–9 ו-12.
+- **אושר:** RONA אישרה את Milestone 1 (21.12.2026). ההחלטות הפתוחות שב-`PROGRESS.md` עדיין ממתינות להכרעה.
+- **הצעד הבא:** Milestone 2 – ניהול ארגון: הזמנות, משתמשים, צוותים והגדרות ארגון. מתחילים אחרי אישור מפורש להתחיל.
 
 סדר העבודה לפי `milestones.md`: 1–10 הם ה-MVP, 11–13 שלב 2, 14–16 שלב 3.
 
@@ -69,7 +77,7 @@ TASKFLOW היא אפליקציית Web ארגונית לניהול משימות 
 - **ניטור:** Sentry, OpenTelemetry, לוגים מובנים ב-pino.
 - **ריפו:** Monorepo עם pnpm workspaces + Turborepo.
 
-## מבנה הריפו המתוכנן
+## מבנה הריפו
 
 ```
 apps/
@@ -86,7 +94,26 @@ infra/        # Docker, Terraform (AWS)
 .github/workflows
 ```
 
-סביבה מקומית: Docker Compose עם Postgres, Redis, MinIO ו-Mailpit. פקודות build, בדיקה והרצה יתווספו לקובץ הזה כשיוקמו ב-Milestone 1.
+סביבה מקומית: Docker Compose עם Postgres, Redis, MinIO ו-Mailpit.
+
+## פקודות
+
+| מה | פקודה |
+|---|---|
+| התקנת תלויות | `pnpm install` |
+| הגדרות מקומיות (פעם אחת) | להעתיק את `.env.example` ל-`.env` |
+| הרמת שירותים מקומיים | `pnpm infra:up` (ו-`pnpm infra:down` לעצירה) |
+| בנייה | `pnpm build` |
+| מיגרציות ו-seed | `pnpm --filter @taskflow/db migrate:deploy` ואז `pnpm db:seed` |
+| הרצת ה-API (פורט 3000) | `pnpm --filter @taskflow/api dev` |
+| הרצת הממשק (פורט 5173, מעביר את `/api` ל-3000) | `pnpm --filter @taskflow/web dev` |
+| lint / typecheck / בדיקות יחידה | `pnpm lint`, `pnpm typecheck`, `pnpm test` |
+| בדיקות אינטגרציה (צריך Docker) | `pnpm test:integration` |
+| E2E עם axe (צריך Postgres מקומי עם seed) | `pnpm test:e2e` |
+
+פרטי הכניסה של מנהל המערכת המקומי נמצאים ב-`.env.example`. מקומית ה-E2E רץ על Microsoft Edge המותקן (בלי הורדת דפדפן), וב-CI על Chromium של Playwright.
+
+הערות טכניות: TypeScript נעול על 6.0 כי typescript-eslint עוד לא תומך ב-7. ה-client של Prisma נוצר ל-`packages/db/src/generated` (לא בגיט). הכניסה עוברת דרך `POST /api/v1/session` (שאוכף נעילה וסטטוס משתמש); הנתיב הישיר של Better Auth לכניסה חסום.
 
 ## כללי ארכיטקטורה
 
