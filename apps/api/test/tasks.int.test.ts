@@ -274,6 +274,27 @@ describe('changes and their history (TSK-7)', () => {
   });
 });
 
+describe('leaving a project (CHG-4)', () => {
+  it('waits until open tasks are reassigned; watching and completed tasks do not hold anyone', async () => {
+    const p = await newProject();
+    const leave = (who: string) => as.admin!.delete(`${API}/projects/${p.id}/members/${ids[who]}`);
+    const owned = await create(p, { assigneeIds: [ids.noa] });
+    await create(p, { ownerId: ids.admin, watcherIds: [ids.dana] }, 'admin');
+    const done = await create(p);
+    await prisma.task.update({ where: { id: done.id }, data: { status: 'done', completedAt: new Date() } });
+    for (const who of ['dana', 'noa']) {
+      const { body } = await leave(who).expect(409);
+      expect(body).toMatchObject({ code: 'MEMBER_HAS_TASKS', details: { tasks: [{ id: owned.id, key: owned.key, title: owned.title }] } });
+    }
+    await patch('admin', owned, { ownerId: ids.admin, assigneeIds: [] }).expect(200);
+    await leave('dana').expect(200);
+    await leave('noa').expect(200);
+    // the completed task still shows who owned it
+    const { body } = await as.admin!.get(`${API}/tasks/${done.id}`).expect(200);
+    expect(body.owner.id).toBe(ids.dana);
+  });
+});
+
 describe('progress of milestones and projects (PRJ-4)', () => {
   it('counts tasks, and releases them when the milestone is deleted', async () => {
     const p = await newProject();

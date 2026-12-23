@@ -28,6 +28,7 @@ export const ERROR_CODES = {
   notTeamMember: 'NOT_TEAM_MEMBER',
   projectKeyTaken: 'PROJECT_KEY_TAKEN',
   lastManager: 'LAST_MANAGER',
+  memberHasTasks: 'MEMBER_HAS_TASKS',
   conflict: 'CONFLICT',
   notFound: 'NOT_FOUND',
   internal: 'INTERNAL',

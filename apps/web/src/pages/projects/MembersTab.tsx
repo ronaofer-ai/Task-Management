@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { Project, ProjectMember } from '@taskflow/contracts';
+import { memberTasksSchema, type Project, type ProjectMember } from '@taskflow/contracts';
 import { PROJECT_ROLES, type ProjectRole } from '@taskflow/domain';
 import { Avatar, Icon } from '@taskflow/ui';
 import { Modal } from '../../components/Modal';
+import { ApiError } from '../../lib/api';
 import { useAddProjectTeam, useProjectCandidates, useRemoveProjectMember, useSetProjectMember } from '../../lib/projects';
 import { useToast } from '../../lib/toast';
 import { useErrorText } from '../../lib/useErrorText';
@@ -72,10 +74,28 @@ function RemoveDialog({ project, member, onClose }: { project: Project; member: 
   const errorText = useErrorText();
   const confirm = () =>
     remove.mutate(member.id, {
-      onSuccess: () => toast(t('projects.removed', { name: member.name })),
-      onError: (e) => toast(errorText(e), 'error'),
-      onSettled: onClose,
+      onSuccess: () => {
+        toast(t('projects.removed', { name: member.name }));
+        onClose();
+      },
+      onError: (e) => {
+        if (e instanceof ApiError && e.code === 'MEMBER_HAS_TASKS') return;
+        toast(errorText(e), 'error');
+        onClose();
+      },
     });
+  const blocking = remove.error instanceof ApiError ? memberTasksSchema.safeParse(remove.error.body.details).data?.tasks : undefined;
+  if (blocking) {
+    return (
+      <Modal icon="users" title={t('projects.removeBlockedTitle', { name: member.name })} sub={t('projects.errors.MEMBER_HAS_TASKS')} onClose={onClose} footer={null}>
+        <ul className="tasklist">
+          {blocking.map((task) => (
+            <li key={task.id}><Link to={`/projects/${project.id}?task=${task.id}`}><bdi className="key">{task.key}</bdi> {task.title}</Link></li>
+          ))}
+        </ul>
+      </Modal>
+    );
+  }
   return (
     <Modal
       icon="users"

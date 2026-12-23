@@ -75,3 +75,14 @@ ul.hist { margin: 0; padding-block: 0; list-style: none; }
 .avs .av:has(.crown) { z-index: 1; }
 /* The drawer itself takes focus while it loads; the outline belongs to its controls. */
 .drawer:focus-visible { outline: none; }
+
+/* Tasks to reassign before someone leaves the project. */
+.tasklist { margin: 0; padding: 0; list-style: none; max-height: 240px; overflow: auto; }
+.tasklist li { padding: 6px 0; overflow-wrap: anywhere; }
+
+/* Quick create: the due date is required too (CHG-4). */
+.qadd label { display: block; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+.qadd .qrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.qadd .qrow .inp { flex: 1; min-width: 0; border: 1px solid var(--muted); font-weight: 400; }
+.qadd .qrow .inp:focus { border-color: var(--blue); }
+.qadd .qrow .inp.bad { border-color: var(--crit); }

@@ -105,6 +105,8 @@ export const updateProjectSchema = z
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 
 export const setProjectMemberSchema = z.object({ role: projectRoleSchema }).strict();
+/** `details` of MEMBER_HAS_TASKS: the open tasks to hand over before the person can leave the project (CHG-4). */
+export const memberTasksSchema = z.object({ tasks: z.array(z.object({ id: z.string(), key: z.string(), title: z.string() })) });
 export const addProjectTeamSchema = z.object({ teamId: z.string().uuid() }).strict();
 
 export const createMilestoneSchema = z.object({ name: z.string().trim().min(1).max(120), dueDate: z.iso.date() }).strict();

@@ -77,8 +77,13 @@ test('create tasks from the drawer and from a column, assign people, edit, and r
   await expect(page.getByLabel('כותרת המשימה')).toHaveCount(0);
   await page.getByRole('button', { name: 'יצירה מהירה בעמודה "בביצוע"' }).click();
   await page.getByLabel('כותרת המשימה').fill('דוח שבועי');
-  await expectNoA11yViolations(page);
+  await expect(page.getByLabel('תאריך יעד')).toHaveValue('');
   await page.keyboard.press('Enter');
+  await expect(page.getByText('יש לבחור תאריך יעד')).toBeVisible();
+  await expect(column(page, 'בביצוע').getByRole('article')).toHaveCount(0);
+  await expectNoA11yViolations(page);
+  await page.getByLabel('תאריך יעד').fill('2099-05-20');
+  await page.getByLabel('כותרת המשימה').press('Enter');
   await expect(toast(page, 'TA-2 נוצרה · את/ה ה-Owner')).toBeVisible();
   await expect(column(page, 'בביצוע').getByRole('article')).toHaveCount(1);
   await expect(column(page, 'הושלם').getByRole('button')).toHaveCount(0);
@@ -246,4 +251,32 @@ test('the board and the drawer in English, left to right, with the keyboard', as
   await expect(drawer).toHaveCount(0);
   await expect(link).toBeFocused();
   await expectNoA11yViolations(page);
+});
+
+test('someone with open tasks leaves the project only after they are reassigned', async ({ page }) => {
+  const { orgId, project, admin, colleague, url } = await setUp('TE', 'הסרה');
+  const prisma = testDb();
+  await prisma.task.create({
+    data: {
+      orgId, projectId: project.id, number: 1, title: 'להכין מצגת', startDate: new Date('2026-01-01'), dueDate: new Date('2099-06-10'),
+      assignments: { create: { userId: colleague.id, orgId, role: 'owner' } },
+    },
+  });
+  await prisma.$disconnect();
+  await signedIn(page);
+  const remove = async () => {
+    await page.goto(`${url}/settings`);
+    await page.getByRole('tab', { name: 'חברים' }).click();
+    await page.getByRole('button', { name: `הסרה: ${colleague.name}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'הסרה' }).click();
+  };
+  await remove();
+  await expect(page.getByRole('dialog')).toContainText('לא ניתן עדיין להסיר');
+  await expectNoA11yViolations(page);
+  await page.getByRole('dialog').getByRole('link', { name: /TE-1/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'החלפה של ה-Owner' }).click();
+  await page.getByRole('button', { name: admin.name }).last().click();
+  await expect(toast(page, 'ה-Owner של המשימה מעכשיו')).toBeVisible();
+  await remove();
+  await expect(toast(page, 'הוסר/ה מהפרויקט')).toBeVisible();
 });

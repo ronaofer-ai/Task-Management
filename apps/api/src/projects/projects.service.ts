@@ -151,6 +151,7 @@ export class ProjectsService {
       const member = row.members.find((m) => m.userId === userId);
       if (!member) return;
       this.assertKeepsManager(row, userId);
+      await this.assertNoOpenTasks(tx, row, userId);
       await tx.projectMember.delete({ where: { projectId_userId: { projectId: id, userId } } });
       await this.record(tx, actor, id, 'project.member_removed', { userId, role: member.role });
     });
@@ -222,6 +223,22 @@ export class ProjectsService {
     this.policy.assert(actor, 'project.view', access);
     this.policy.assert(actor, action, access);
     return row;
+  }
+
+  /** CHG-4: whoever owns or carries out open tasks stays until they are reassigned. Watchers need not be in the project (RACI-3). */
+  private async assertNoOpenTasks(tx: Prisma.TransactionClient, row: Row, userId: string): Promise<void> {
+    const tasks = await tx.task.findMany({
+      where: {
+        projectId: row.id, deletedAt: null, status: { not: 'done' },
+        assignments: { some: { userId, role: { in: ['owner', 'assignee'] } } },
+      },
+      select: { id: true, number: true, title: true },
+      orderBy: { number: 'asc' },
+    });
+    if (!tasks.length) return;
+    throw new ApiException(409, ERROR_CODES.memberHasTasks, 'Open tasks are assigned to this member', 'projects.errors.MEMBER_HAS_TASKS', {
+      tasks: tasks.map(({ id, number, title }) => ({ id, key: `${row.key}-${number}`, title })),
+    });
   }
 
   private assertKeepsManager(row: Row, leavingId: string): void {

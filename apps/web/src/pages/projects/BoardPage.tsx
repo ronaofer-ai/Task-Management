@@ -1,9 +1,10 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TASK_TITLE_MAX, type Project, type TaskCard } from '@taskflow/contracts';
 import { NEW_TASK_STATUSES, TASK_STATUSES, type TaskStatus } from '@taskflow/domain';
 import { Avatar, EmptyState, Icon, type IconName } from '@taskflow/ui';
+import { FieldError } from '../../components/FieldError';
 import { dayFromToday, formatShortDate } from '../../lib/dates';
 import { useMe } from '../../lib/session';
 import { useBoard, useCreateTask } from '../../lib/tasks';
@@ -17,8 +18,6 @@ import { useOpenProject } from './ProjectLayout';
 
 type NewTaskStatus = (typeof NEW_TASK_STATUSES)[number];
 const canStartIn = (status: TaskStatus): status is NewTaskStatus => (NEW_TASK_STATUSES as readonly TaskStatus[]).includes(status);
-/** A quick-created task has no date field, so it is due in a week (prototype). */
-const QUICK_DUE_DAYS = 7;
 const MAX_ASSIGNEES = 3;
 
 /** The board's address: the filter, and which drawer is open. */
@@ -59,16 +58,23 @@ function Card({ task, href }: { task: TaskCard; href: string }) {
   );
 }
 
-/** TSK-2: Enter creates in this column, Escape cancels. */
+/** TSK-2: a title and a due date, both required. Enter creates in this column, Escape cancels. */
 function QuickCreate({ projectId, status, onClose }: { projectId: string; status: NewTaskStatus; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const create = useCreateTask(projectId);
   const toast = useToast();
   const errorText = useErrorText();
   const [title, setTitle] = useState('');
-  const submit = () => {
-    if (!title.trim() || create.isPending) return;
-    create.mutate({ title, status, dueDate: dayFromToday(QUICK_DUE_DAYS) }, {
+  const [dueDate, setDueDate] = useState('');
+  const [errors, setErrors] = useState<{ title?: string; due?: string }>({});
+  const today = dayFromToday();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (create.isPending) return;
+    const due = !dueDate ? 'tasks.errors.dueRequired' : dueDate < today ? 'tasks.errors.DATES_ORDER' : null;
+    setErrors({ ...(title.trim() ? {} : { title: t('tasks.errors.titleRequired') }), ...(due ? { due: t(due) } : {}) });
+    if (!title.trim() || due) return;
+    create.mutate({ title, status, dueDate }, {
       onSuccess: (task) => {
         toast(t('tasks.quickCreated', { key: task.key, date: formatShortDate(task.dueDate, i18n.language) }));
         onClose();
@@ -77,24 +83,40 @@ function QuickCreate({ projectId, status, onClose }: { projectId: string; status
     });
   };
   return (
-    <div className="qadd">
+    <form className="qadd" noValidate onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
       <input
         autoFocus
         autoComplete="off"
         value={title}
         maxLength={TASK_TITLE_MAX}
         readOnly={create.isPending}
+        required
         placeholder={t('tasks.quickPlaceholder')}
         aria-label={t('tasks.quickTitle')}
-        aria-describedby="quick-hint"
+        aria-invalid={!!errors.title}
+        aria-describedby={errors.title ? 'quick-title-err quick-hint' : 'quick-hint'}
         onChange={(e) => setTitle(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) submit();
-          if (e.key === 'Escape') onClose();
-        }}
       />
+      <FieldError id="quick-title-err">{errors.title}</FieldError>
+      <label htmlFor="quick-due">{t('tasks.dueDate')}<span className="req" aria-hidden="true">*</span></label>
+      <div className="qrow">
+        <input
+          id="quick-due"
+          type="date"
+          className={`inp sm ${errors.due ? 'bad' : ''}`}
+          value={dueDate}
+          min={today}
+          readOnly={create.isPending}
+          required
+          aria-invalid={!!errors.due}
+          aria-describedby={errors.due ? 'quick-due-err' : undefined}
+          onChange={(e) => setDueDate(e.target.value)}
+        />
+        <button type="submit" className="btn sm primary" disabled={create.isPending}>{t('tasks.quickSubmit')}</button>
+      </div>
+      <FieldError id="quick-due-err">{errors.due}</FieldError>
       <small id="quick-hint">{t('tasks.quickHint')}</small>
-    </div>
+    </form>
   );
 }
 
