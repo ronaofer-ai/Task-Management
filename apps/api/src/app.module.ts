@@ -19,6 +19,8 @@ import { PolicyService } from './policy/policy.service.js';
 import { PRISMA, type PrismaClient } from './prisma.js';
 import { ProjectsController } from './projects/projects.controller.js';
 import { ProjectsService } from './projects/projects.service.js';
+import { TasksController } from './tasks/tasks.controller.js';
+import { TasksService } from './tasks/tasks.service.js';
 import { TeamsController } from './teams/teams.controller.js';
 import { TeamsService } from './teams/teams.service.js';
 import { UsersController } from './users/users.controller.js';
@@ -38,7 +40,7 @@ export class AppModule {
           },
         }),
       ],
-      controllers: [HealthController, SessionController, MeController, InvitationsController, UsersController, TeamsController, OrgController, ProjectsController],
+      controllers: [HealthController, SessionController, MeController, InvitationsController, UsersController, TeamsController, OrgController, ProjectsController, TasksController],
       providers: [
         { provide: APP_CONFIG, useValue: deps.config },
         { provide: PRISMA, useValue: deps.prisma },
@@ -54,6 +56,7 @@ export class AppModule {
         TeamsService,
         OrgService,
         ProjectsService,
+        TasksService,
       ],
     };
   }
