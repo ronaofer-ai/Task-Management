@@ -49,6 +49,9 @@ function Header({ project: p }: { project: Project }) {
           <div className="st"><small>{t('projects.openShort')}</small><b style={{ fontWeight: 600 }}>{p.tasksTotal - p.tasksDone}</b></div>
           <div className="st"><small>{t('projects.team')}</small><People people={p.members} max={6} /></div>
           <div className="st"><small>{t('projects.visibility')}</small><VisibilityChip visibility={p.visibility} /></div>
+          {p.allowedActions.includes('project.createTask') ? (
+            <Link className="btn primary" to={`/projects/${p.id}?new=1`}><Icon name="plus" size="s" />{t('tasks.newTask')}</Link>
+          ) : null}
         </div>
       </div>
       {p.archived ? (

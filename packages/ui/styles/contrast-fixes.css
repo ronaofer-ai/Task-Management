@@ -42,5 +42,21 @@
 .pmeta small,
 .bh-stats .st small { color: var(--muted); }
 
+/* Task drawer and board: small faint text is 2.6:1 → muted. */
+.sect h4,
+.sect h3,
+.qadd small,
+.hi .m,
+.diff s,
+.pchip .x { color: var(--muted); }
+
+/* On the grey column background muted is 4.25:1, and the grey "open" badge is 4.47:1 → text-2. */
+.colempty,
+.colmore,
+.badge.st-todo { color: var(--text-2); }
+
+/* Green chip: ok on ok-50 is under 4.5:1, and ok-ink 4.49:1. ok-ink on a lighter tint of the same green. */
+.chip.ok { color: var(--ok-ink); background: color-mix(in srgb, var(--ok) 6%, var(--surface)); }
+
 /* Red chip: crit on crit-50 is under 4.5:1 → crit-ink. */
 .chip.crit { color: var(--crit-ink); }

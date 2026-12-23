@@ -14,6 +14,7 @@ import { BoardPage } from '../pages/projects/BoardPage';
 import { ProjectLayout } from '../pages/projects/ProjectLayout';
 import { ProjectSettingsPage } from '../pages/projects/ProjectSettingsPage';
 import { ProjectsPage } from '../pages/projects/ProjectsPage';
+import { TaskPage } from '../pages/tasks/TaskPage';
 
 function Loading() {
   const { t } = useTranslation();
@@ -32,7 +33,7 @@ function RequireSession() {
     if (me.data) applyLocale(me.data.locale);
   }, [me.data]);
   if (me.isPending) return <Loading />;
-  if (!me.data) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!me.data) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return (
     <AppShell me={me.data}>
       <Outlet />
@@ -42,8 +43,10 @@ function RequireSession() {
 
 function GuestOnly() {
   const me = useMe();
+  const { state } = useLocation() as { state: { from?: string } | null };
   if (me.isPending) return <Loading />;
-  if (me.data) return <Navigate to="/" replace />;
+  // Back to the link that asked for a sign-in, its filter included.
+  if (me.data) return <Navigate to={state?.from ?? '/'} replace />;
   return <Outlet />;
 }
 
@@ -62,6 +65,7 @@ export function AppRoutes() {
           <Route index element={<BoardPage />} />
           <Route path="settings" element={<ProjectSettingsPage />} />
         </Route>
+        <Route path="/tasks/:taskId" element={<TaskPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/organization" element={<OrgSettingsPage />} />
       </Route>
