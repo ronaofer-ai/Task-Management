@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_EMAIL, ADMIN_PASSWORD, E2E_TEAM_PREFIX, MEMBER_EMAIL, testDb } from './global-setup';
-import { expectDir, expectNoA11yViolations, invitationLink, signIn } from './helpers';
+import { expectDir, expectNoA11yViolations, invitationLink, resetOnRetry, signIn } from './helpers';
 
 const PASSWORD = 'Joining-Pass-2026';
 
+test.beforeEach(resetOnRetry);
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('e2e')) localStorage.clear();

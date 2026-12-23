@@ -30,7 +30,7 @@ export default defineConfig({
     {
       command: `node ${envFile} ../api/dist/main.js`,
       url: `http://localhost:${apiPort}/api/v1/health`,
-      env: { API_PORT: apiPort, WEB_ORIGIN: webUrl, BETTER_AUTH_URL: webUrl, PWNED_CHECK: 'false' },
+      env: { API_PORT: apiPort, WEB_ORIGIN: webUrl, BETTER_AUTH_URL: webUrl, PWNED_CHECK: 'false', SIGN_IN_LIMIT_PER_MINUTE: '1000' },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

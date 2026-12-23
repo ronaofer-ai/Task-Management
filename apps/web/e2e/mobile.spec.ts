@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { E2E_PROJECT_PREFIX } from './global-setup';
-import { expectDir, expectNoA11yViolations, signIn } from './helpers';
+import { expectDir, expectNoA11yViolations, resetOnRetry, signIn } from './helpers';
+
+test.beforeEach(resetOnRetry);
 
 test('mobile: hamburger menu, language in the user menu, no axe violations', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());

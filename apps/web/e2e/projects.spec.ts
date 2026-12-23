@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_EMAIL, ADMIN_PASSWORD, E2E_PROJECT_PREFIX, E2E_TEAM_PREFIX, MEMBER_EMAIL, testDb } from './global-setup';
-import { expectDir, expectNoA11yViolations, signIn } from './helpers';
+import { expectDir, expectNoA11yViolations, resetOnRetry, signIn } from './helpers';
 
+test.beforeEach(resetOnRetry);
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
 });

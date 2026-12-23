@@ -4,6 +4,7 @@ import { ERROR_CODES, signInSchema } from '@taskflow/contracts';
 import { afterFailedSignIn, afterSuccessfulSignIn, isLocked, lockMinutesLeft, lockSecondsLeft, type LockoutState } from '@taskflow/domain';
 import { verifyPassword } from '@taskflow/db';
 import { ApiException } from '../common/api-exception.js';
+import { APP_CONFIG, type AppConfig } from '../config.js';
 import { validate } from '../common/validate.js';
 import { PRISMA, type PrismaClient } from '../prisma.js';
 import { AUTH, type Auth } from './auth.js';
@@ -37,13 +38,16 @@ function locked(state: LockoutState, now: Date): ApiException {
  */
 @Controller('session')
 export class SessionController {
-  private readonly limiter = new RateLimiter(20, 60_000);
+  private readonly limiter: RateLimiter;
 
   constructor(
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     private readonly me: MeService,
-  ) {}
+    @Inject(APP_CONFIG) config: AppConfig,
+  ) {
+    this.limiter = new RateLimiter(config.SIGN_IN_LIMIT_PER_MINUTE, 60_000);
+  }
 
   @Post()
   @HttpCode(200)
