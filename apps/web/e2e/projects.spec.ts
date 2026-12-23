@@ -81,6 +81,13 @@ test('create a project, add a whole team, roles, milestones; it shows in the lis
   await page.getByRole('button', { name: 'הסרה: נועה פרויקט' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'הסרה' }).click();
   await expect(role).toHaveCount(0);
+  await expect(toast(page, 'הוסר/ה מהפרויקט')).toBeVisible();
+  // one person; the message is next to the top of the screen, where it is noticed
+  await page.getByLabel('בחירת משתמש…').selectOption({ label: 'נועה פרויקט' });
+  await page.getByRole('button', { name: 'הוספת משתמש' }).click();
+  const added = toast(page, 'נועה פרויקט נוסף/ה לפרויקט');
+  await expect(added).toBeVisible();
+  expect((await added.boundingBox())!.y).toBeLessThan(250);
 
   // milestones, sorted by date
   await page.getByRole('tab', { name: 'אבני דרך' }).click();
@@ -91,6 +98,7 @@ test('create a project, add a whole team, roles, milestones; it shows in the lis
     await page.getByLabel('תאריך יעד').fill(date);
     await page.getByRole('button', { name: 'הוספה' }).click();
     await expect(page.getByRole('row').filter({ hasText: title })).toBeVisible();
+    await expect(toast(page, 'אבן הדרך נוספה').first()).toBeVisible();
   }
   await expect(page.getByRole('row').nth(1)).toContainText('התנעה');
   await expect(page.getByRole('row').nth(1)).toContainText('עבר');

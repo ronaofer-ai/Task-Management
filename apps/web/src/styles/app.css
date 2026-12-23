@@ -41,3 +41,10 @@ a.tab:hover, a.po:hover { text-decoration: none; }
 
 /* Adding a project member on a narrow screen: the controls wrap under the title. */
 .card-h.wrap { flex-wrap: wrap; }
+
+/* Feedback messages (Milestone 4 review): under the top bar instead of at the bottom of the screen,
+   larger, and success in the design-system green so it reads as "done" at a glance. */
+.toasts { top: calc(var(--topbar-h) + 12px); bottom: auto; }
+.toast { padding: 13px 20px; font-size: 15px; font-weight: 500; }
+.toast.success { background: var(--ok-50); color: var(--text); border: 1px solid var(--ok); }
+.toast.success .ic { color: var(--ok-ink); }
