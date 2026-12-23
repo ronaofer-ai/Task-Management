@@ -7,6 +7,8 @@ const envSchema = z.object({
   WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
   BETTER_AUTH_URL: z.string().url().default('http://localhost:5173'),
   BETTER_AUTH_SECRET: z.string().min(32),
+  /** Sign-in attempts per minute from one address. Raised only for the E2E server, whose tests all sign in from one address. */
+  SIGN_IN_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20),
   PWNED_CHECK: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   /** Mailpit locally and on staging, Amazon SES in production. */
   SMTP_URL: z.string().url().default('smtp://localhost:1025'),

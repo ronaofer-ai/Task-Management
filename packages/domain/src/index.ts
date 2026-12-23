@@ -4,3 +4,4 @@ export * from './lockout.js';
 export * from './permissions.js';
 export * from './invitation.js';
 export * from './calendar.js';
+export * from './projects.js';

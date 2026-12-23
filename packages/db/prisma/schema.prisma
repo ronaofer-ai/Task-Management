@@ -1,6 +1,6 @@
 // TASKFLOW database schema (architecture §6). Milestone 1: organization, users and the
 // tables Better Auth needs (sessions, accounts, verifications). Milestone 2: invitations, teams,
-// organization settings, holidays and the change log.
+// organization settings, holidays and the change log. Milestone 4: projects, their members and milestones.
 // Rules: UUID ids, org_id on every domain table, soft delete with deleted_at,
 // backward-compatible migrations (expand → migrate → contract).
 
@@ -38,6 +38,17 @@ enum TeamRole {
   member
 }
 
+enum ProjectVisibility {
+  private
+  org
+}
+
+enum ProjectRole {
+  manager
+  member
+  consultant
+}
+
 model Org {
   id            String         @id @default(uuid()) @db.Uuid
   name          String
@@ -54,6 +65,7 @@ model Org {
   holidays      Holiday[]
   invitations   Invitation[]
   historyEvents HistoryEvent[]
+  projects      Project[]
 
   @@map("orgs")
 }
@@ -81,6 +93,7 @@ model User {
   invitations   Invitation[]   @relation("InvitedUser")
   sentInvites   Invitation[]   @relation("Inviter")
   historyEvents HistoryEvent[]
+  projects      ProjectMember[]
 
   @@index([orgId])
   @@map("users")
@@ -194,6 +207,60 @@ model Holiday {
 
   @@unique([orgId, date])
   @@map("holidays")
+}
+
+/// PRJ-1, PRJ-3, PRJ-5, PRJ-6. `key` is the readable prefix of task ids (CP in CP-103).
+model Project {
+  id                 String            @id @default(uuid()) @db.Uuid
+  orgId              String            @map("org_id") @db.Uuid
+  org                Org               @relation(fields: [orgId], references: [id])
+  key                String
+  name               String
+  description        String            @default("")
+  /// Name of a design-system colour token
+  color              String
+  visibility         ProjectVisibility @default(private)
+  stuckThresholdDays Int               @default(5) @map("stuck_threshold_days")
+  alertPointPct      Int               @default(80) @map("alert_point_pct")
+  archivedAt         DateTime?         @map("archived_at")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+  deletedAt          DateTime?         @map("deleted_at")
+  members            ProjectMember[]
+  milestones         Milestone[]
+
+  @@unique([orgId, key])
+  @@map("projects")
+}
+
+/// At least one manager per project, kept by the API with the project row locked.
+model ProjectMember {
+  projectId String      @map("project_id") @db.Uuid
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String      @map("user_id") @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orgId     String      @map("org_id") @db.Uuid
+  role      ProjectRole @default(member)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model Milestone {
+  id        String    @id @default(uuid()) @db.Uuid
+  orgId     String    @map("org_id") @db.Uuid
+  projectId String    @map("project_id") @db.Uuid
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  dueDate   DateTime  @map("due_date") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([projectId])
+  @@map("milestones")
 }
 
 /// Change log. Append only: never updated or deleted (architecture §6).

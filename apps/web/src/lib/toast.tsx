@@ -6,13 +6,13 @@ interface ToastItem { id: number; msg: string; type: ToastType }
 
 const ToastContext = createContext<(msg: string, type?: ToastType) => void>(() => {});
 
-/** Prototype toasts: bottom center, up to 3, gone after 3.4 seconds. */
+/** Prototype toasts, up to 3. Shown at the top and for 6 seconds: at the bottom, for 3.4, RONA did not notice them (Milestone 4 review). */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const show = useCallback((msg: string, type: ToastType = 'success') => {
     const id = Date.now() + Math.random();
     setItems((cur) => [...cur, { id, msg, type }].slice(-3));
-    setTimeout(() => setItems((cur) => cur.filter((t) => t.id !== id)), 3400);
+    setTimeout(() => setItems((cur) => cur.filter((t) => t.id !== id)), 6000);
   }, []);
   const value = useMemo(() => show, [show]);
   return (

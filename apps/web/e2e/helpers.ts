@@ -1,8 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from './global-setup';
+import { expect, test, type Page } from '@playwright/test';
+import globalSetup, { ADMIN_EMAIL, ADMIN_PASSWORD } from './global-setup';
 
 export { ADMIN_EMAIL, ADMIN_PASSWORD };
+
+/** A retry starts clean: the failed attempt may have left users, teams and projects behind. */
+export async function resetOnRetry() {
+  if (test.info().retry > 0) await globalSetup();
+}
 
 export async function signIn(page: Page, email = ADMIN_EMAIL, password = ADMIN_PASSWORD) {
   await page.goto('/login');

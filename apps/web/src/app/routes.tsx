@@ -10,6 +10,10 @@ import { LoginPage } from '../pages/LoginPage';
 import { MyWorkPage } from '../pages/MyWorkPage';
 import { OrgSettingsPage } from '../pages/OrgSettingsPage';
 import { ProfilePage } from '../pages/ProfilePage';
+import { BoardPage } from '../pages/projects/BoardPage';
+import { ProjectLayout } from '../pages/projects/ProjectLayout';
+import { ProjectSettingsPage } from '../pages/projects/ProjectSettingsPage';
+import { ProjectsPage } from '../pages/projects/ProjectsPage';
 
 function Loading() {
   const { t } = useTranslation();
@@ -53,6 +57,11 @@ export function AppRoutes() {
       <Route element={<RequireSession />}>
         <Route index element={<MyWorkPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:projectId" element={<ProjectLayout />}>
+          <Route index element={<BoardPage />} />
+          <Route path="settings" element={<ProjectSettingsPage />} />
+        </Route>
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/organization" element={<OrgSettingsPage />} />
       </Route>
