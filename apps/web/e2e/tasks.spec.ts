@@ -172,6 +172,20 @@ test('filters stay in the link, also through sign-in, and old completed tasks ar
   await expect(page.getByRole('article')).toHaveCount(1);
   await expect(card(page, 'של נועה')).toBeVisible();
 
+  // two quick changes, the second before the board redraws: the cleared filter must not come back
+  await page.getByRole('button', { name: 'שאני Owner' }).click();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await page.evaluate(async (personId) => {
+    const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === text)!;
+    const person = document.querySelector<HTMLSelectElement>('.toolbar select')!;
+    button('ניקוי').click();
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    person.value = personId;
+    person.dispatchEvent(new Event('change', { bubbles: true }));
+  }, colleague.id);
+  await expect(card(page, 'של נועה')).toBeVisible();
+  expect(page.url()).not.toContain('mine=');
+
   const other = await (await browser.newContext({ locale: 'he-IL' })).newPage();
   await other.goto(link);
   await other.locator('#lemail').fill(ADMIN_EMAIL);

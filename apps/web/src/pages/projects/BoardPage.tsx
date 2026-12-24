@@ -23,15 +23,18 @@ const MAX_ASSIGNEES = 3;
 /** The board's address: the filter, and which drawer is open. */
 function useBoardParams() {
   const [params, setParams] = useSearchParams();
-  const withChange = (change: Record<string, string | null>) => {
-    const next = new URLSearchParams(params);
+  const withChange = (change: Record<string, string | null>, from = params) => {
+    const next = new URLSearchParams(from);
     for (const [name, value] of Object.entries(change)) {
       if (value) next.set(name, value);
       else next.delete(name);
     }
     return next;
   };
-  return { params, withChange, set: (change: Record<string, string | null>) => setParams(withChange(change), { replace: true }) };
+  // From the address as it is now: `params` may be a render behind, and a quick second change would undo the first.
+  const set = (change: Record<string, string | null>) =>
+    setParams(withChange(change, new URLSearchParams(window.location.search)), { replace: true });
+  return { params, withChange, set };
 }
 type BoardParams = ReturnType<typeof useBoardParams>;
 
