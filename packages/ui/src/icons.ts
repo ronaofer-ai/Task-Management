@@ -39,9 +39,11 @@ export const ICON_PATHS = {
   archive: 'M4 4h16v4H4zM5 8v12h14V8M10 12h4',
   undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
 
 /** Directional icons flip in RTL with `.flip`. */
-export const DIRECTIONAL_ICONS: ReadonlySet<IconName> = new Set<IconName>(['logout', 'back', 'send']);
+export const DIRECTIONAL_ICONS: ReadonlySet<IconName> = new Set<IconName>(['logout', 'back', 'send', 'arrow']);

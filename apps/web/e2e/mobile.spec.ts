@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { E2E_PROJECT_PREFIX } from './global-setup';
+import { ADMIN_EMAIL, E2E_PROJECT_PREFIX, testDb } from './global-setup';
 import { expectDir, expectNoA11yViolations, resetOnRetry, signIn } from './helpers';
 
 test.beforeEach(resetOnRetry);
@@ -66,4 +66,39 @@ test('mobile: project list, board and settings fit the width and pass axe', asyn
   await page.getByRole('link', { name: 'פרויקטים', exact: true }).click();
   await expect(page.getByRole('article', { name })).toBeVisible();
   await check();
+});
+
+test('mobile: one board column at a time, and a full-width drawer', async ({ page }) => {
+  const prisma = testDb();
+  const admin = await prisma.user.findUniqueOrThrow({ where: { email: ADMIN_EMAIL } });
+  const { orgId } = admin;
+  const date = new Date('2099-06-10');
+  const project = await prisma.project.create({
+    data: {
+      orgId, key: 'QN', name: `${E2E_PROJECT_PREFIX}בורד נייד`, color: 'blue', nextTaskNumber: 3,
+      members: { create: { userId: admin.id, orgId, role: 'manager' } },
+      tasks: {
+        create: (['todo', 'prog'] as const).map((status, i) => ({
+          orgId, number: i + 1, title: `משימה ${status}`, status, startDate: date, dueDate: date,
+          assignments: { create: { userId: admin.id, orgId, role: 'owner' } },
+        })),
+      },
+    },
+  });
+  await prisma.$disconnect();
+  await signIn(page);
+  await expect(page).not.toHaveURL(/login/);
+  await page.goto(`/projects/${project.id}`);
+  const noSideScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  await expect(page.getByRole('link', { name: 'משימה todo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'משימה prog' })).toBeHidden();
+  expect(await noSideScroll()).toBe(true);
+  await expectNoA11yViolations(page);
+  await page.getByRole('group', { name: 'עמודות הבורד' }).getByRole('button', { name: /בביצוע/ }).click();
+  await page.getByRole('link', { name: 'משימה prog' }).click();
+  const drawer = page.getByRole('dialog', { name: 'משימה prog' });
+  await expect(drawer).toBeVisible();
+  expect((await drawer.boundingBox())!.width).toBeCloseTo(await page.evaluate(() => window.innerWidth));
+  expect(await drawer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expectNoA11yViolations(page);
 });

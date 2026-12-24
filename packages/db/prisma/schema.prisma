@@ -1,6 +1,7 @@
 // TASKFLOW database schema (architecture §6). Milestone 1: organization, users and the
 // tables Better Auth needs (sessions, accounts, verifications). Milestone 2: invitations, teams,
 // organization settings, holidays and the change log. Milestone 4: projects, their members and milestones.
+// Milestone 5: tasks and their RACI assignments.
 // Rules: UUID ids, org_id on every domain table, soft delete with deleted_at,
 // backward-compatible migrations (expand → migrate → contract).
 
@@ -49,6 +50,25 @@ enum ProjectRole {
   consultant
 }
 
+/// The four fixed board columns (BRD-1)
+enum TaskStatus {
+  todo
+  prog
+  review
+  done
+}
+
+enum TaskRole {
+  owner
+  assignee
+  watcher
+}
+
+enum AlertType {
+  pct
+  hours
+}
+
 model Org {
   id            String         @id @default(uuid()) @db.Uuid
   name          String
@@ -94,6 +114,7 @@ model User {
   sentInvites   Invitation[]   @relation("Inviter")
   historyEvents HistoryEvent[]
   projects      ProjectMember[]
+  tasks         TaskAssignment[]
 
   @@index([orgId])
   @@map("users")
@@ -222,12 +243,15 @@ model Project {
   visibility         ProjectVisibility @default(private)
   stuckThresholdDays Int               @default(5) @map("stuck_threshold_days")
   alertPointPct      Int               @default(80) @map("alert_point_pct")
+  /// Number of the next task: 103 gives CP-103. Taken with the project row locked.
+  nextTaskNumber     Int               @default(1) @map("next_task_number")
   archivedAt         DateTime?         @map("archived_at")
   createdAt          DateTime          @default(now()) @map("created_at")
   updatedAt          DateTime          @updatedAt @map("updated_at")
   deletedAt          DateTime?         @map("deleted_at")
   members            ProjectMember[]
   milestones         Milestone[]
+  tasks              Task[]
 
   @@unique([orgId, key])
   @@map("projects")
@@ -258,12 +282,61 @@ model Milestone {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
+  tasks     Task[]
 
   @@index([projectId])
   @@map("milestones")
 }
 
-/// Change log. Append only: never updated or deleted (architecture §6).
+/// TSK-1 to TSK-3. Every task has exactly one owner (RACI-1): the partial unique index
+/// "task_assignments_one_owner_per_task" stops a second one, and the deferred trigger
+/// "tasks_require_owner" refuses to commit a task without one (milestone_5 migration).
+model Task {
+  id          String           @id @default(uuid()) @db.Uuid
+  orgId       String           @map("org_id") @db.Uuid
+  projectId   String           @map("project_id") @db.Uuid
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  number      Int
+  title       String
+  description String           @default("")
+  status      TaskStatus       @default(todo)
+  startDate   DateTime         @map("start_date") @db.Date
+  dueDate     DateTime         @map("due_date") @db.Date
+  milestoneId String?          @map("milestone_id") @db.Uuid
+  milestone   Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  /// Both empty = the project's default alert point (TSK-3)
+  alertType   AlertType?       @map("alert_type")
+  alertValue  Int?             @map("alert_value")
+  deferCount  Int              @default(0) @map("defer_count")
+  completedAt DateTime?        @map("completed_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  deletedAt   DateTime?        @map("deleted_at")
+  assignments TaskAssignment[]
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+  @@index([milestoneId])
+  @@map("tasks")
+}
+
+/// RACI-1 to RACI-4. The owner may also be an assignee; nobody is both assignee and watcher
+/// (partial unique index "task_assignments_assignee_or_watcher").
+model TaskAssignment {
+  taskId    String   @map("task_id") @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  orgId     String   @map("org_id") @db.Uuid
+  role      TaskRole
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([taskId, userId, role])
+  @@index([userId, role])
+  @@map("task_assignments")
+}
+
+/// Change log. Append only: never updated or deleted (architecture §6). A trigger refuses updates.
 model HistoryEvent {
   id         String   @id @default(uuid()) @db.Uuid
   orgId      String   @map("org_id") @db.Uuid
@@ -273,6 +346,8 @@ model HistoryEvent {
   entityType String   @map("entity_type")
   entityId   String   @map("entity_id") @db.Uuid
   type       String
+  /// The role the actor used, on task events (TSK-7): owner, teamLead, manager or member
+  actingRole String?  @map("acting_role")
   before     Json?
   after      Json?
   reason     String?

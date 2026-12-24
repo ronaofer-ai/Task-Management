@@ -5,3 +5,4 @@ export * from './permissions.js';
 export * from './invitation.js';
 export * from './calendar.js';
 export * from './projects.js';
+export * from './tasks.js';

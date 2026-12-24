@@ -20,9 +20,9 @@ export function testDb(): Db {
 export async function removeTestData(prisma: Db): Promise<void> {
   const users = await prisma.user.findMany({ where: { email: { startsWith: E2E_USER_PREFIX } }, select: { id: true } });
   const teams = await prisma.team.findMany({ where: { name: { startsWith: E2E_TEAM_PREFIX } }, select: { id: true } });
-  const projects = await prisma.project.findMany({ where: { name: { startsWith: E2E_PROJECT_PREFIX } }, select: { id: true } });
+  const projects = await prisma.project.findMany({ where: { name: { startsWith: E2E_PROJECT_PREFIX } }, select: { id: true, tasks: { select: { id: true } } } });
   const userIds = users.map((u) => u.id);
-  const ids = [...userIds, ...teams.map((t) => t.id), ...projects.map((p) => p.id)];
+  const ids = [...userIds, ...teams.map((t) => t.id), ...projects.flatMap((p) => [p.id, ...p.tasks.map((t) => t.id)])];
   await prisma.historyEvent.deleteMany({ where: { OR: [{ actorId: { in: userIds } }, { entityId: { in: ids } }] } });
   await prisma.project.deleteMany({ where: { id: { in: ids } } });
   await prisma.team.deleteMany({ where: { id: { in: ids } } });

@@ -15,6 +15,7 @@ import {
 import { keepsManager, nextMilestone, PROJECT_COLORS, todayIn, type ProjectAction } from '@taskflow/domain';
 import type { Prisma, User } from '@taskflow/db';
 import { ApiException } from '../common/api-exception.js';
+import { isoDate } from '../common/dates.js';
 import { notFound } from '../common/id-param.js';
 import { validate } from '../common/validate.js';
 import { recordHistory, type HistoryType } from '../history/history.js';
@@ -50,15 +51,16 @@ export class ProjectsService {
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
     const visible = rows.filter((row) => this.policy.can(actor, 'project.view', accessOf(row, actor)));
+    const counts = await countTasks(this.prisma, visible.map((row) => row.id));
     const managesActiveProject = rows.some((row) => !row.archivedAt && accessOf(row, actor).role === 'manager');
     return projectListSchema.parse({
-      projects: visible.map((row) => ({ ...this.summary(row, actor), people: row.members.map(({ user }) => ({ id: user.id, name: user.name })) })),
+      projects: visible.map((row) => ({ ...this.summary(row, actor, counts), people: row.members.map(({ user }) => ({ id: user.id, name: user.name })) })),
       allowedActions: this.policy.allowedActions(actor, { type: 'projects', managesActiveProject }),
     });
   }
 
   async get(actor: User, id: string): Promise<Project> {
-    return this.toDto(await this.load(this.prisma, actor, id, 'project.view'), actor);
+    return this.toDto(this.prisma, await this.load(this.prisma, actor, id, 'project.view'), actor);
   }
 
   /** PRJ-1. The creator becomes the project manager. */
@@ -81,7 +83,7 @@ export class ProjectsService {
         include,
       });
       await this.record(tx, actor, row.id, 'project.created', undefined, input);
-      return this.toDto(row, actor);
+      return this.toDto(tx, row, actor);
     });
   }
 
@@ -149,6 +151,7 @@ export class ProjectsService {
       const member = row.members.find((m) => m.userId === userId);
       if (!member) return;
       this.assertKeepsManager(row, userId);
+      await this.assertNoOpenTasks(tx, row, userId);
       await tx.projectMember.delete({ where: { projectId_userId: { projectId: id, userId } } });
       await this.record(tx, actor, id, 'project.member_removed', { userId, role: member.role });
     });
@@ -186,6 +189,14 @@ export class ProjectsService {
     return this.change(actor, id, 'project.edit', async (tx, row) => {
       const milestone = row.milestones.find((m) => m.id === milestoneId);
       if (!milestone) throw notFound();
+      const tasks = await tx.task.findMany({ where: { milestoneId }, select: { id: true } });
+      await tx.task.updateMany({ where: { milestoneId }, data: { milestoneId: null } });
+      for (const task of tasks) {
+        await recordHistory(tx, {
+          orgId: actor.orgId, actorId: actor.id, entityType: 'task', entityId: task.id, type: 'task.updated', actingRole: 'manager',
+          before: { milestone: { id: milestoneId, name: milestone.name } }, after: { milestone: null },
+        });
+      }
       await tx.milestone.update({ where: { id: milestoneId }, data: { deletedAt: new Date() } });
       await this.record(tx, actor, id, 'project.milestone_deleted', { milestoneId, name: milestone.name, dueDate: isoDate(milestone.dueDate) });
     });
@@ -201,7 +212,7 @@ export class ProjectsService {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "projects" WHERE "id" = ${id}::uuid FOR UPDATE`;
       await fn(tx, await this.load(tx, actor, id, action));
-      return this.toDto(await tx.project.findUniqueOrThrow({ where: { id }, include }), actor);
+      return this.toDto(tx, await tx.project.findUniqueOrThrow({ where: { id }, include }), actor);
     });
   }
 
@@ -214,6 +225,22 @@ export class ProjectsService {
     return row;
   }
 
+  /** CHG-4: whoever owns or carries out open tasks stays until they are reassigned. Watchers need not be in the project (RACI-3). */
+  private async assertNoOpenTasks(tx: Prisma.TransactionClient, row: Row, userId: string): Promise<void> {
+    const tasks = await tx.task.findMany({
+      where: {
+        projectId: row.id, deletedAt: null, status: { not: 'done' },
+        assignments: { some: { userId, role: { in: ['owner', 'assignee'] } } },
+      },
+      select: { id: true, number: true, title: true },
+      orderBy: { number: 'asc' },
+    });
+    if (!tasks.length) return;
+    throw new ApiException(409, ERROR_CODES.memberHasTasks, 'Open tasks are assigned to this member', 'projects.errors.MEMBER_HAS_TASKS', {
+      tasks: tasks.map(({ id, number, title }) => ({ id, key: `${row.key}-${number}`, title })),
+    });
+  }
+
   private assertKeepsManager(row: Row, leavingId: string): void {
     const members = row.members.map((m) => ({ id: m.userId, role: m.role, disabled: m.user.status === 'disabled' }));
     const leaving = members.find((m) => m.id === leavingId);
@@ -222,9 +249,9 @@ export class ProjectsService {
     }
   }
 
-  private summary(row: Row, actor: User) {
+  private summary(row: Row, actor: User, counts: TaskCounts) {
     const access = accessOf(row, actor);
-    const milestones = row.milestones.map(milestoneDto);
+    const milestones = row.milestones.map((m) => milestoneDto(m, counts));
     return {
       id: row.id,
       key: row.key,
@@ -235,17 +262,18 @@ export class ProjectsService {
       archived: access.archived,
       myRole: access.role,
       managers: row.members.filter((m) => m.role === 'manager').map(({ user }) => ({ id: user.id, name: user.name })),
-      ...NO_TASKS,
+      ...counts(row.id),
       nextMilestone: nextMilestone(milestones, todayIn(row.org.timezone, new Date())),
       allowedActions: this.policy.allowedActions(actor, access),
     };
   }
 
-  private toDto(row: Row, actor: User): Project {
+  private async toDto(db: Prisma.TransactionClient, row: Row, actor: User): Promise<Project> {
+    const counts = await countTasks(db, [row.id]);
     return projectSchema.parse({
-      ...this.summary(row, actor),
+      ...this.summary(row, actor, counts),
       members: row.members.map(({ user, role }) => ({ id: user.id, name: user.name, title: user.title, status: user.status, role })),
-      milestones: row.milestones.map(milestoneDto),
+      milestones: row.milestones.map((m) => milestoneDto(m, counts)),
       stuckThresholdDays: row.stuckThresholdDays,
       alertPointPct: row.alertPointPct,
       updatedAt: row.updatedAt.toISOString(),
@@ -272,9 +300,29 @@ export class ProjectsService {
   }
 }
 
-/** Tasks arrive in Milestone 5; until then every project and milestone counts zero. */
-const NO_TASKS = { tasksDone: 0, tasksTotal: 0 };
-const isoDate = (date: Date) => date.toISOString().slice(0, 10);
-const milestoneDto = (m: Row['milestones'][number]) => ({ id: m.id, name: m.name, dueDate: isoDate(m.dueDate), ...NO_TASKS });
-const addable = (actor: User) =>
+/** Completed and total tasks of a project or a milestone, by its id. */
+type TaskCounts = (id: string) => { tasksDone: number; tasksTotal: number };
+
+async function countTasks(db: Prisma.TransactionClient, projectIds: string[]): Promise<TaskCounts> {
+  const groups = await db.task.groupBy({
+    by: ['projectId', 'milestoneId', 'status'],
+    where: { projectId: { in: projectIds }, deletedAt: null },
+    _count: { _all: true },
+  });
+  const counts = new Map<string, { tasksDone: number; tasksTotal: number }>();
+  for (const group of groups) {
+    for (const id of [group.projectId, group.milestoneId]) {
+      if (!id) continue;
+      const count = counts.get(id) ?? { tasksDone: 0, tasksTotal: 0 };
+      count.tasksTotal += group._count._all;
+      if (group.status === 'done') count.tasksDone += group._count._all;
+      counts.set(id, count);
+    }
+  }
+  return (id) => counts.get(id) ?? { tasksDone: 0, tasksTotal: 0 };
+}
+
+const milestoneDto = (m: Row['milestones'][number], counts: TaskCounts) => ({ id: m.id, name: m.name, dueDate: isoDate(m.dueDate), ...counts(m.id) });
+/** Who can be given a role in a project or a task: not guests and not disabled users. */
+export const addable = (actor: User) =>
   ({ orgId: actor.orgId, deletedAt: null, status: { not: 'disabled' }, systemRole: { not: 'guest' } }) satisfies Prisma.UserWhereInput;

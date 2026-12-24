@@ -48,3 +48,41 @@ a.tab:hover, a.po:hover { text-decoration: none; }
 .toast { padding: 13px 20px; font-size: 15px; font-weight: 500; }
 .toast.success { background: var(--ok-50); color: var(--text); border: 1px solid var(--ok); }
 .toast.success .ic { color: var(--ok-ink); }
+
+/* Board: column and card titles are real headings with the prototype look. The title link covers the card. */
+.colh .nm, .tcard .ttl { margin: 0; }
+.tcard .ttl { margin-bottom: 10px; }
+.tcard { cursor: pointer; } /* The grab cursor comes with dragging, in Milestone 6. */
+.tcard .ttl { overflow-wrap: anywhere; }
+.tcard .ttl a { color: inherit; }
+.tcard .ttl a:hover { text-decoration: none; }
+.tcard .ttl a::after { content: ''; position: absolute; inset: 0; border-radius: 7px; }
+.tcard .ttl a:focus-visible { outline: none; }
+.tcard .ttl a:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Task drawer: section titles are h3 (same look as the prototype h4), and a row without a form control has a span, not a label. */
+.sect h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 10px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.kv > .kv-l { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.kv .req { color: var(--crit); }
+h2.ttl-in { margin-block: 0; overflow-wrap: anywhere; }
+.dr-top .chip.blue { margin: 0; font-weight: 500; }
+ul.hist { margin: 0; padding-block: 0; list-style: none; }
+.longtext { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A person who cannot be picked stays readable: the row explains why. */
+.po.locked { cursor: not-allowed; color: var(--muted); }
+@media (max-width: 860px) { .kv > .kv-l { margin-top: 8px; } }
+/* RACI-6: the Owner's crown stays on top of the avatar next to it. */
+.avs .av:has(.crown) { z-index: 1; }
+/* The drawer itself takes focus while it loads; the outline belongs to its controls. */
+.drawer:focus-visible { outline: none; }
+
+/* Tasks to reassign before someone leaves the project. */
+.tasklist { margin: 0; padding: 0; list-style: none; max-height: 240px; overflow: auto; }
+.tasklist li { padding: 6px 0; overflow-wrap: anywhere; }
+
+/* Quick create: the due date is required too (CHG-4). */
+.qadd label { display: block; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+.qadd .qrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.qadd .qrow .inp { flex: 1; min-width: 0; border: 1px solid var(--muted); font-weight: 400; }
+.qadd .qrow .inp:focus { border-color: var(--blue); }
+.qadd .qrow .inp.bad { border-color: var(--crit); }

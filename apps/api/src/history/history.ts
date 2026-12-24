@@ -1,4 +1,5 @@
 import type { Prisma } from '@taskflow/db';
+import type { ActingRole } from '@taskflow/domain';
 
 export type HistoryType =
   | 'user.invited'
@@ -21,14 +22,19 @@ export type HistoryType =
   | 'project.member_role_changed'
   | 'project.member_removed'
   | 'project.milestone_added'
-  | 'project.milestone_deleted';
+  | 'project.milestone_deleted'
+  | 'task.created'
+  | 'task.updated';
 
 interface Entry {
   orgId: string;
   actorId: string;
-  entityType: 'user' | 'team' | 'org' | 'project';
+  entityType: 'user' | 'team' | 'org' | 'project' | 'task';
   entityId: string;
   type: HistoryType;
+  /** On task events: the role the actor used (TSK-7). */
+  actingRole?: ActingRole;
+  reason?: string;
   before?: Prisma.InputJsonValue;
   after?: Prisma.InputJsonValue;
 }

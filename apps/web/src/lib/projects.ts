@@ -4,8 +4,8 @@ import type { ProjectRole } from '@taskflow/domain';
 import { api } from './api';
 
 const PROJECTS_KEY = ['projects'] as const;
-const LIST_KEY = [...PROJECTS_KEY, 'list'] as const;
-const projectKey = (id: string) => [...PROJECTS_KEY, 'one', id] as const;
+export const LIST_KEY = [...PROJECTS_KEY, 'list'] as const;
+export const projectKey = (id: string) => [...PROJECTS_KEY, 'one', id] as const;
 const candidatesKey = (id: string) => [...PROJECTS_KEY, 'candidates', id] as const;
 
 export const useProjects = () => useQuery({ queryKey: LIST_KEY, queryFn: () => api<ProjectList>('/projects'), retry: false });

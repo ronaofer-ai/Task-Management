@@ -60,7 +60,7 @@ test('create a project, add a whole team, roles, milestones; it shows in the lis
 
   // the empty board
   await expect(page.getByText('אין עדיין משימות בפרויקט')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'משימה ראשונה' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'משימה ראשונה' })).toBeEnabled();
   await expectNoA11yViolations(page);
 
   // members: a whole team, then one of them becomes a consultant
